@@ -188,9 +188,10 @@ const FINAL=[{id:'z_any',type:'text',q:'Anything else you want to tell Amin? (op
 /* ---------- state ---------- */
 let S=null, view='consent', cur=null, curStart=0, curIdx=0, ps={}, popQ=[], popShown={}, replaying=false;
 const API='https://script.google.com/macros/s/AKfycbyY_MzD1CWx7UHvlwYmyZ8_wI7y096Oih_4F5hT6iJI7HOhyxzRO339fq94HKOvMuNFXw/exec';
-let chain=Promise.resolve(), savedOk=false;
+let chain=Promise.resolve(), recChain=Promise.resolve(), savedOk=false;
+const post=(body,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,signal:c.signal}).then(r=>r.json()).finally(()=>clearTimeout(t))};
 const tok=()=>{const a='abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(const x of crypto.getRandomValues(new Uint8Array(24)))s+=a[x%a.length];return s};
-async function api(body,tries=3){for(let i=0;i<tries;i++){try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();if(j.ok||j.error==='denied'||j.error==='bad_id')return j}catch(e){}await new Promise(r=>setTimeout(r,800*(i+1)))}return {ok:false}}
+async function api(body,tries=3){for(let i=0;i<tries;i++){try{const j=await post(JSON.stringify(body),25000);if(j.ok||j.error==='denied'||j.error==='bad_id')return j}catch(e){}await new Promise(r=>setTimeout(r,800*(i+1)))}return {ok:false}}
 function log(e,v){if(replaying||!S||!cur)return;const sc=S.screens[cur];sc.events.push(v===undefined?{t:Date.now()-curStart,e}:{t:Date.now()-curStart,e,v})}
 function act(){}
 function save(){chain=chain.then(saveNow,saveNow);return chain}
@@ -199,14 +200,14 @@ async function saveNow(){if(!S)return false;const j=await api({type:'session',s:
 /* page recording (rrweb), only with consent: records this study page only */
 let recStop=null, recBuf=[], recSeq=0, recTimer=0;
 function recStart(){if(recStop||!window.rrwebRecord)return false;
- recStop=rrwebRecord({emit(e){recBuf.push(e);if(recBuf.length>1500)recFlush()},sampling:{mousemove:60,scroll:150,input:'last'},maskInputOptions:{password:true},recordCanvas:false,collectFonts:false});
- recTimer=setInterval(recFlush,15000);return true}
+ recStop=rrwebRecord({emit(e){recBuf.push(e);if(recBuf.length>800)recFlush()},sampling:{mousemove:60,scroll:150,input:'last'},maskInputOptions:{password:true},recordCanvas:false,collectFonts:false});
+ recTimer=setInterval(recFlush,10000);return true}
 function recFlush(beacon){if(!S||!recBuf.length)return;const body=JSON.stringify({type:'rec',pid:S.pid,tok:S.tok,seq:recSeq++,events:recBuf});recBuf=[];
  if(beacon&&navigator.sendBeacon){navigator.sendBeacon(API,new Blob([body],{type:'text/plain;charset=utf-8'}));return}
- chain=chain.then(()=>fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body}).catch(()=>{}))}
+ recChain=recChain.then(()=>post(body,60000).catch(()=>post(body,60000)).catch(()=>{}))}
 function recEnd(){if(recStop){recStop();recStop=null}clearInterval(recTimer);recFlush()}
 addEventListener('pagehide',()=>{if(recStop)recFlush(true)});
-async function deleteMine(){if(recStop){recStop();recStop=null;clearInterval(recTimer)}recBuf=[];await chain;if(S)await api({type:'delete',pid:S.pid,tok:S.tok})}
+async function deleteMine(){if(recStop){recStop();recStop=null;clearInterval(recTimer)}recBuf=[];await chain;await Promise.race([recChain,new Promise(r=>setTimeout(r,5000))]);if(S)await api({type:'delete',pid:S.pid,tok:S.tok})}
 
 /* ---------- the mock work chat around the prototype ---------- */
 const PEOPLE={lena:['Lena M.','#7A5AF8'],tom:['Tom R.','#0E9384'],daniel:['Daniel K.','#C4320A'],sara:['Sara L.','#2E90FA'],agent:['Refund agent','#5B6470',1],orbit:['ORBIT','#3B3BF5',1]};
