@@ -194,7 +194,8 @@ const tok=()=>{const a='abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789
 async function api(body,tries=3){for(let i=0;i<tries;i++){try{const j=await post(JSON.stringify(body),25000);if(j.ok||j.error==='denied'||j.error==='bad_id')return j}catch(e){}await new Promise(r=>setTimeout(r,800*(i+1)))}return {ok:false}}
 function log(e,v){if(replaying||!S||!cur)return;const sc=S.screens[cur];sc.events.push(v===undefined?{t:Date.now()-curStart,e}:{t:Date.now()-curStart,e,v})}
 function act(){}
-function save(){chain=chain.then(saveNow,saveNow);return chain}
+let saving=null,dirty=false;
+function save(){dirty=true;if(!saving)saving=(async()=>{let ok=false;while(dirty){dirty=false;ok=await saveNow()}saving=null;return ok})();chain=saving;return saving}
 async function saveNow(){if(!S)return false;const j=await api({type:'session',s:clone(S)});savedOk=!!j.ok;return savedOk}
 
 /* page recording (rrweb), only with consent: records this study page only */
@@ -400,7 +401,7 @@ end(){setStep('Last questions',true);
  bindQ($('qs'),S.answers);
  $('cont').onclick=()=>{S.status='complete';S.finishedAt=new Date().toISOString();recEnd();go('thanks')}},
 async thanks(){setStep('');stopBtn.hidden=true;
- main.innerHTML=`<div class="col"><h1>Thank you</h1><p class="mute" id="st">Saving your answers…</p></div>`;
+ main.innerHTML=`<div class="col"><h1>Thank you</h1><p class="mute" id="st">Saving your answers. This takes a few seconds, please keep this page open.</p></div>`;
  const ok=await save();const st=$('st');if(!st)return;
  if(ok){st.outerHTML=`<p class="note">Your answers reached Amin. You can close this page.</p><p class="mute small">Your code is ${esc(S.pid)}. If you ever want your answers deleted, send Amin this code.</p>`;return}
  const code='ORBIT-RESULT:'+JSON.stringify(S);
