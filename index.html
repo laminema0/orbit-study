@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORBIT study</title>
+<meta name="robots" content="noindex,nofollow">
+<script src="https://cdn.jsdelivr.net/npm/rrweb@2.0.0-alpha.4/dist/record/rrweb-record.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: calm, plain, respectful of the participant's time; a research study, not a product page.
+IDEA: a lab bench: the brief and questions on the left, a believable work chat on the right where the prototype lives.
+PICTURE: the mock work chat itself, large, is the picture on every task screen.
+COLOUR and TYPE: the prototype's own palette (warm paper, ink, ORBIT blue), Geist throughout.
+LAYOUT: one calm column for consent and the end; two columns for tasks, stacked under 900px.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#F6F5F1,#121315);--card:light-dark(#FFFFFF,#1B1C1F);--ink:light-dark(#0E1116,#ECEBE7);--mute:light-dark(#5B6470,#A3A8AF);
+--line:light-dark(#E3E1DA,#2C2E32);--line2:light-dark(#CFCCC4,#3A3C41);--blue:light-dark(#3B3BF5,#8C8CFF);--bluebg:light-dark(#ECECFE,#23234A);
+--warn:light-dark(#9A4A12,#F0A872);--warnbg:light-dark(#FBEFE6,#3A2618);--ok:light-dark(#1F6B45,#7FD3A6);--okbg:light-dark(#E5F3EA,#173326)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px max(3vw,16px);border-bottom:1px solid var(--line)}
+header.top b{font-weight:600}
+header.top .r{display:flex;gap:16px;align-items:center;font-size:14px;color:var(--mute)}
+.link{background:none;border:0;padding:0;color:var(--blue);text-decoration:underline;cursor:pointer;font-size:14px;min-height:32px}
+main{padding:clamp(20px,3vw,40px) max(3vw,16px)}
+.col{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;font-weight:600;margin:0;text-wrap:balance}
+h2{font-size:20px;font-weight:600;margin:0}
+p{margin:0}.mute{color:var(--mute)}.small{font-size:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.box dl{margin:0;display:grid;grid-template-columns:9.5em 1fr;gap:8px 16px;font-size:15px}
+.box dt{font-weight:600}.box dd{margin:0}
+@media(max-width:600px){.box dl{grid-template-columns:1fr}.box dd{margin-bottom:6px}}
+.check{display:flex;gap:12px;align-items:flex-start;font-size:16px;cursor:pointer}
+.check input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--blue)}
+.go{align-self:flex-start;min-height:46px;padding:0 22px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:500;cursor:pointer}
+.go.sm{min-height:40px;padding:0 16px}
+.go[disabled]{opacity:.35;cursor:default}
+.ghost{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line2);background:var(--card);cursor:pointer;font-weight:500}
+.roles{display:grid;gap:12px}
+.role{display:flex;flex-direction:column;gap:4px;text-align:left;padding:16px 18px;border-radius:10px;border:1.5px solid var(--line2);background:var(--card);cursor:pointer}
+.role b{font-size:17px;font-weight:600}.role span{font-size:15px;color:var(--mute)}
+.role[aria-pressed=true]{border-color:var(--blue);background:var(--bluebg)}
+/* task layout */
+.test{display:grid;grid-template-columns:minmax(0,330px) minmax(0,860px);gap:28px;justify-content:center;align-items:start}
+@media(max-width:900px){.test{grid-template-columns:minmax(0,1fr)}}
+.brief{display:flex;flex-direction:column;gap:14px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;padding-bottom:8px}
+@media(max-width:900px){.brief{position:static;max-height:none}}
+.brief h1{font-size:26px}
+.brief .task{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.brief .task b{font-size:14px;font-weight:600}
+.quick{border:1.5px solid var(--blue);background:var(--card);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;animation:rise .2s ease-out}
+.quick .ql{font-weight:600;font-size:15px}
+@keyframes rise{from{transform:translateY(6px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.quick{animation:none}}
+.scale{display:flex;flex-direction:column;gap:6px}
+.scale .row{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:5px}
+.scale .row button{min-height:42px;border-radius:8px;border:1px solid var(--line2);background:var(--card);cursor:pointer;font-weight:500;padding:0}
+.scale .row button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.scale .ends{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--mute)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{min-height:42px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:var(--card);cursor:pointer}
+.opts button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.field{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--card);font-size:16px}
+textarea.field{min-height:80px;resize:vertical}
+.q{display:flex;flex-direction:column;gap:9px;padding:14px 0;border-top:1px solid var(--line)}
+.q label,.q .ql{font-weight:500;font-size:15px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.note{padding:12px 14px;border-radius:8px;background:var(--okbg);color:var(--ok);font-size:15px}
+.code{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;min-height:120px;width:100%}
+.dlg{position:fixed;inset:0;background:rgba(14,17,22,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.dlg>div{max-width:460px;background:var(--card);border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:14px}
+/* mock work chat: keeps its own light look, like a real app window */
+.app{background:#FFFFFF;border:1px solid #CFCCC4;border-radius:12px;overflow:hidden;color:#0E1116;font-family:Geist,sans-serif;color-scheme:light;container-type:inline-size;box-shadow:0 10px 30px rgba(14,17,22,.08)}
+.app.locked{opacity:.55;pointer-events:none}
+.chat{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:620px}
+@container (max-width:640px){.chat{grid-template-columns:minmax(0,1fr)}.rail{display:none!important}}
+.rail{background:#EEECE6;padding:14px 10px;display:flex;flex-direction:column;gap:2px;font-size:14px;color:#3A4048}
+.rail .ws{font-size:15px;font-weight:600;color:#0E1116;padding:2px 8px 10px}
+.rail .rh{font-size:12px;color:#6B7178;padding:12px 8px 4px}
+.rail .ch{padding:5px 8px;border-radius:6px;display:flex;justify-content:space-between;align-items:center}
+.rail .ch.on{background:#0E1116;color:#fff}
+.rail .ch i{font-style:normal;font-size:11px;font-weight:600;background:#C4320A;color:#fff;border-radius:9px;padding:0 6px}
+.rail .me{margin-top:auto;padding:12px 8px 2px;display:flex;gap:8px;align-items:center;font-weight:500}
+.av{width:30px;height:30px;flex:none;border-radius:7px;color:#fff;font:600 12px Geist,sans-serif;display:flex;align-items:center;justify-content:center;font-style:normal}
+.room{display:flex;flex-direction:column}
+.rhd{display:flex;gap:10px;align-items:baseline;padding:12px 18px;border-bottom:1px solid #E3E1DA}
+.rhd b{font-weight:600}.rhd span{font-size:13px;color:#6B7178}
+.msgs{flex:1;padding:16px 18px;display:flex;flex-direction:column;gap:16px}
+.m{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px}
+.m .mh{display:flex;gap:8px;align-items:baseline;font-size:14px}
+.m .mh b{font-weight:600}.m .mh em{font-style:normal;font-size:11px;color:#5B6470;background:#EEECE6;padding:0 5px;border-radius:3px}.m .mh span{font-size:12px;color:#6B7178}
+.m .mb{font-size:14px;line-height:1.5;color:#1E232A}
+.comp{margin:0 18px 16px;padding:11px 14px;border:1px solid #CFCCC4;border-radius:8px;color:#8A8F96;font-size:14px}
+.app .in{display:flex;flex-direction:column;gap:14px;max-width:560px;margin-top:6px}
+.app .card{border:1.5px solid #3B3BF5;border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.app .sb{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.app h2,.app h3{margin:0;font-size:16px;font-weight:600}.app h3{font-size:17px}
+.app p{margin:0}
+.app .s{font-size:13px;color:#5B6470;line-height:1.45}
+.app .msg{padding:10px 12px;border-radius:6px;font-size:13px;line-height:1.45;background:#F1EFEA;color:#5B6470}
+.app .msg.g{background:#E5F3EA;color:#1F6B45}.app .msg.o{background:#FBEFE6;color:#9A4A12}.app .msg.b{background:#ECECFE;color:#3B3BF5}
+.app .ev{padding:10px 12px;background:#F6F5F1;border-radius:6px;font-size:13px;line-height:1.5}
+.app .claim{padding:10px 12px;border:1px solid #CFCCC4;border-radius:6px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.app .hr{height:1px;background:#E3E1DA}
+.app .btn{font:500 13px Geist,sans-serif;min-height:38px;padding:8px 14px;border-radius:6px;border:1px solid #CFCCC4;background:#fff;color:#0E1116;cursor:pointer}
+.app .btn-p{background:#0E1116;color:#fff;border-color:#0E1116}
+.app .btn-off{background:#F1EFEA;color:#6B7178;border-color:#F1EFEA;cursor:default}
+.app .lnk{font:500 13px Geist,sans-serif;background:none;border:0;padding:4px 0;color:#3B3BF5;cursor:pointer;text-decoration:underline}
+.app .seg{font:500 13px Geist,sans-serif;min-height:38px;padding:8px 14px;border:1px solid #CFCCC4;background:#fff;color:#0E1116;cursor:pointer;margin-right:-1px}
+.app .seg-on{background:#0E1116;color:#fff;border-color:#0E1116}
+.app .tag{font:500 12px Geist,sans-serif;padding:3px 8px;border-radius:4px;background:#ECECFE;color:#3B3BF5;white-space:nowrap}
+.app .tag-g{background:#F1EFEA;color:#5B6470}.app .tag-o{background:#FBEFE6;color:#9A4A12}
+.app .goal{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;padding:10px 12px;border-radius:6px;border:1px solid #E3E1DA;background:#fff;cursor:pointer;color:#0E1116}
+.app .goal.on{border-color:#3B3BF5;background:#ECECFE}.app .goal.dis{opacity:.45;cursor:default}
+.app .box2{width:18px;height:18px;flex:none;border-radius:4px;border:1.5px solid #CFCCC4;background:#fff;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.app .goal.on .box2{border-color:#0E1116;background:#0E1116}
+.app .sw{width:40px;height:22px;border-radius:11px;border:0;padding:3px;background:#CFCCC4;cursor:pointer;display:flex}
+.app .sw[aria-pressed=true]{background:#3B3BF5;justify-content:flex-end}
+.app .sw i{width:16px;height:16px;border-radius:8px;background:#fff}
+.app input.t{width:100%;padding:10px 12px;border:1px solid #CFCCC4;border-radius:6px;font:16px Geist,sans-serif;color:#0E1116;background:#fff}
+.app input.num{width:56px;padding:8px;border:1px solid #CFCCC4;border-radius:6px;font:16px Geist,sans-serif;color:#0E1116;background:#fff}
+.app .rowx{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.app .ph{display:flex;gap:8px}.app .ph div{width:120px;aspect-ratio:4/3;background:#F1EFEA;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#5B6470;text-align:center;padding:4px}
+/* results */
+.wide{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card)}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--mute);white-space:nowrap}
+td:nth-child(3){white-space:nowrap}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.rule b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.rule.hit{border-color:var(--warn)}
+details.run{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+details.run summary{cursor:pointer;font-weight:500;min-height:32px}
+details.run pre{font-size:12px;overflow-x:auto;background:var(--bg);padding:10px;border-radius:6px;max-height:320px}
+</style>
+</head>
+<body>
+<header class="top"><b>ORBIT study</b><div class="r"><span id="step"></span><button class="link" id="stopBtn" hidden>Stop</button></div></header>
+<main id="main"><div class="col"><p class="mute">Loading the study…</p></div></main>
+<script>
+{
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const main=$('main'), stepEl=$('step'), stopBtn=$('stopBtn');
+const rid=()=>{const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(const x of crypto.getRandomValues(new Uint8Array(6)))s+=a[x%a.length];return s};
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+const ROLES={
+ junior:{label:'Junior',desc:'Your work is often checked or approved by someone more senior.',screens:['E','F']},
+ senior:{label:'Senior',desc:'You review or approve other people\'s work, or work done by AI.',screens:['G','H']},
+ manager:{label:'Manager',desc:'You lead a team and decide which tools and rules it works with.',screens:['E','F','G','H']}
+};
+const SCREENS={
+ E:{title:'Growth goals',ctx:'You are Sara, a junior claims analyst, 8 months in. Your team lead, Lena, has just added a tool called ORBIT to your work chat.',task:'Pick what you want to get better at. Then tell ORBIT you\'re too busy this week.'},
+ F:{title:'A refund to check',ctx:'You are Sara. You picked Evidence checking as a growth goal. An AI refund agent wants to pay a customer and has paused to ask for approval.',task:'Decide whether the refund should go out, and send your answer to Daniel, your senior.'},
+ G:{title:'Your review queue',ctx:'You are Daniel, a senior claims specialist. You have already handled 3 items today. Sara checked some of these first.',task:'Work through what needs you until ORBIT stops sending you items. If you disagree with Sara, correct her.'},
+ H:{title:'A busy afternoon',ctx:'You are Daniel. It\'s a busy afternoon and you\'ve been approving routine refunds quickly.',task:'Deal with the next item however you like. Then find out who else sees ORBIT\'s nudges.'}
+};
+const SEQ={id:'seq',type:'scale',n:7,q:'Overall, how easy or difficult was this task?',lo:'Very difficult',hi:'Very easy'};
+const WORD={id:'word',type:'line',q:'In a few words, how did it feel? (optional)'};
+const AFTER={
+ E:[SEQ,{id:'e_choice',type:'scale',q:'Did picking goals feel like your choice, or like being assigned?',lo:'Assigned to me',hi:'My own choice'},WORD],
+ F:[SEQ,{id:'f_job',type:'scale',q:'Did checking this feel like part of the job, or extra work?',lo:'Extra work',hi:'Part of the job'},
+    {id:'f_record',type:'scale',q:'Your call and your one line are saved to a record that you and Daniel see. How do you feel about that?',lo:'Uncomfortable',hi:'Comfortable'},WORD],
+ G:[SEQ,{id:'g_saved',type:'choice',q:'Did Sara\'s line save you time, or did you check everything again?',opts:['Saved me time','I checked again anyway','A bit of both']},
+    {id:'g_cap',type:'choice',q:'Is 5 a day right for you?',opts:['Too few','About right','Too many','Not sure']},WORD],
+ H:[SEQ,{id:'h_help',type:'scale',q:'Was the nudge helpful or patronising?',lo:'Patronising',hi:'Helpful'},
+    {id:'h_off',type:'choice',q:'Would you turn it off?',opts:['Yes','Maybe','No']},WORD]
+};
+const END=[{id:'u_meet',type:'scale',n:7,q:'What I tried would meet what I need at work.',lo:'Strongly disagree',hi:'Strongly agree'},
+ {id:'u_easy',type:'scale',n:7,q:'It was easy to use.',lo:'Strongly disagree',hi:'Strongly agree'}];
+const MANAGER=[{id:'m_monitor',type:'choice',q:'Does any of what you saw feel like performance monitoring?',opts:['No','Partly','Yes']},
+ {id:'m_council',type:'text',q:'What would your works council or staff reps ask first? (optional)'}];
+const FINAL=[{id:'z_any',type:'text',q:'Anything else you want to tell Amin? (optional)'}];
+
+/* ---------- state ---------- */
+let S=null, view='consent', cur=null, curStart=0, curIdx=0, ps={}, popQ=[], popShown={}, replaying=false;
+const API='https://script.google.com/macros/s/AKfycbyY_MzD1CWx7UHvlwYmyZ8_wI7y096Oih_4F5hT6iJI7HOhyxzRO339fq94HKOvMuNFXw/exec';
+let chain=Promise.resolve(), savedOk=false;
+const tok=()=>{const a='abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(const x of crypto.getRandomValues(new Uint8Array(24)))s+=a[x%a.length];return s};
+async function api(body,tries=3){for(let i=0;i<tries;i++){try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();if(j.ok||j.error==='denied'||j.error==='bad_id')return j}catch(e){}await new Promise(r=>setTimeout(r,800*(i+1)))}return {ok:false}}
+function log(e,v){if(replaying||!S||!cur)return;const sc=S.screens[cur];sc.events.push(v===undefined?{t:Date.now()-curStart,e}:{t:Date.now()-curStart,e,v})}
+function act(){}
+function save(){chain=chain.then(saveNow,saveNow);return chain}
+async function saveNow(){if(!S)return false;const j=await api({type:'session',s:clone(S)});savedOk=!!j.ok;return savedOk}
+
+/* page recording (rrweb), only with consent: records this study page only */
+let recStop=null, recBuf=[], recSeq=0, recTimer=0;
+function recStart(){if(recStop||!window.rrwebRecord)return false;
+ recStop=rrwebRecord({emit(e){recBuf.push(e);if(recBuf.length>1500)recFlush()},sampling:{mousemove:60,scroll:150,input:'last'},maskInputOptions:{password:true},recordCanvas:false,collectFonts:false});
+ recTimer=setInterval(recFlush,15000);return true}
+function recFlush(beacon){if(!S||!recBuf.length)return;const body=JSON.stringify({type:'rec',pid:S.pid,tok:S.tok,seq:recSeq++,events:recBuf});recBuf=[];
+ if(beacon&&navigator.sendBeacon){navigator.sendBeacon(API,new Blob([body],{type:'text/plain;charset=utf-8'}));return}
+ chain=chain.then(()=>fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body}).catch(()=>{}))}
+function recEnd(){if(recStop){recStop();recStop=null}clearInterval(recTimer);recFlush()}
+addEventListener('pagehide',()=>{if(recStop)recFlush(true)});
+async function deleteMine(){if(recStop){recStop();recStop=null;clearInterval(recTimer)}recBuf=[];await chain;if(S)await api({type:'delete',pid:S.pid,tok:S.tok})}
+
+/* ---------- the mock work chat around the prototype ---------- */
+const PEOPLE={lena:['Lena M.','#7A5AF8'],tom:['Tom R.','#0E9384'],daniel:['Daniel K.','#C4320A'],sara:['Sara L.','#2E90FA'],agent:['Refund agent','#5B6470',1],orbit:['ORBIT','#3B3BF5',1]};
+const SCENE={
+ E:{me:'sara',on:'ORBIT',title:'ORBIT',sub:'App',dm:['daniel','lena'],msgs:[['lena','09:02','# claims-team','Morning all. We\'re trying ORBIT this month. It\'s optional, have a look when you have a minute.'],['orbit','09:14','','Hi Sara. Lena added ORBIT to the Claims team. When an AI agent pauses for approval, ORBIT can send you a first look before Daniel decides, matched to what you want to get better at.']]},
+ F:{me:'sara',on:'claims-team',title:'# claims-team',sub:'8 members',dm:['daniel','lena'],msgs:[['tom','11:31','','Is the courier tracking API back up?'],['lena','11:33','','Yes, since 11. Thanks for flagging.'],['agent','11:40','','Paused for approval: refund of €240 to Müller GmbH, case #88213, damage claim.'],['orbit','11:40','','']]},
+ G:{me:'daniel',on:'ORBIT',title:'ORBIT',sub:'App',dm:['sara','lena'],msgs:[['orbit','13:02','','Good afternoon, Daniel. Sara checked some items first today. Her calls are shown with each one.']]},
+ H:{me:'daniel',on:'refunds',title:'# refunds',sub:'5 members',dm:['sara','lena'],msgs:[['agent','15:41','','Approved by Daniel K.: refund €60, case #88201.'],['agent','15:41','','Approved by Daniel K.: refund €35, case #88204.'],['agent','15:42','','Approved by Daniel K.: refund €80, case #88209.'],['orbit','15:44','','']]}
+};
+const ini=n=>n.split(' ').map(w=>w[0]).join('').slice(0,2);
+const av=p=>`<i class="av" style="background:${PEOPLE[p][1]}">${ini(PEOPLE[p][0])}</i>`;
+function mHead(p,t){return `<div class="mh"><b>${PEOPLE[p][0]}</b>${PEOPLE[p][2]?'<em>App</em>':''}<span>${t}</span></div>`}
+function shell(k){const sc=SCENE[k];
+ const chs=['claims-team','refunds','general'].map(c=>`<span class="ch ${sc.on===c?'on':''}"># ${c}${c==='claims-team'&&sc.on!==c?'<i>3</i>':''}</span>`).join('');
+ const msgs=sc.msgs.map((m,i)=>{const last=i===sc.msgs.length-1;const body=last?(m[3]?`<div class="mb">${esc(m[3])}</div>`:'')+'<div class="in" id="app"></div>':`<div class="mb">${esc(m[3])}</div>`;
+  return `<div class="m">${av(m[0])}<div>${mHead(m[0],m[1])}${body}</div></div>`}).join('');
+ return `<div class="chat"><nav class="rail" aria-label="Chat navigation"><span class="ws">Kestrel Logistics</span><span class="rh">Channels</span>${chs}
+ <span class="rh">Direct messages</span>${sc.dm.map(p=>`<span class="ch">${PEOPLE[p][0]}</span>`).join('')}<span class="rh">Apps</span><span class="ch ${sc.on==='ORBIT'?'on':''}">ORBIT</span>
+ <span class="me">${av(sc.me)}${PEOPLE[sc.me][0]}</span></nav>
+ <section class="room"><div class="rhd"><b>${sc.title}</b><span>${sc.sub}</span></div><div class="msgs">${msgs}</div><div class="comp">Message ${sc.title}</div></section></div>`}
+
+/* ---------- prototype screens ---------- */
+const GOALS=[{id:'ev',title:'Evidence checking',desc:'Check AI claims against the case record',sug:true},{id:'rp',title:'Refund policy',desc:'Decide if a refund fits the policy'},{id:'se',title:'Supplier emails',desc:'Judge AI drafts before they go to suppliers'},{id:'fr',title:'Fraud signals',desc:'Spot claims that look unusual'}];
+const ITEMS=[
+ {id:'88213',short:'Refund €240',title:'Refund €240 to Müller GmbH',sara:true,high:false,saraCall:"Don't trust",saraWhy:'Tracking says 2 days late; the AI gives no source.',ai:'delivered on time (no source)',evidence:'Tracking: promised 3 Oct, delivered 5 Oct. Photos: corner dent on the box, label intact.'},
+ {id:'88231',short:'Refund €1,200',title:'Refund €1,200 to Weber AG',sara:false,high:true,ai:'damage confirmed by photo, amount within policy',evidence:'Photo: crushed carton, broken unit. Policy: refunds over €1,000 need a senior. Customer for 6 years, no earlier claims.'},
+ {id:'88244',short:'Supplier reply',title:'Reply to Kraus KG about a late delivery',sara:true,high:false,saraCall:'Trust',saraWhy:'Matches the delivery terms in the contract, clause 4.2.',ai:'draft cites clause 4.2 of the supplier contract',evidence:'Contract clause 4.2: 5 working days. Draft promises 5 working days. Tone: polite, no admission of fault.'}];
+const INIT={E:()=>({picked:[],saved:false,paused:false,showRec:false,later:false}),F:()=>({call:'',why:'',stage:'work',ev:'',typed:false}),
+ G:()=>({count:3,idx:0,mode:'card',call:'',note:'',extra:false,caseOpen:false,log:[],last:'',shown:{}}),H:()=>({stage:'nudge',settings:false,n:'10',sec:'5',off:false,result:''})};
+const segs=(sel,a)=>['Trust',"Don't trust",'Not sure'].map(l=>`<button class="seg ${sel===l?'seg-on':''}" aria-pressed="${sel===l}" data-a="${a}" data-v="${esc(l)}">${esc(l)}</button>`).join('');
+
+const R={
+E(s){const n=s.picked.length;
+ if(!s.saved){return `<div class="card"><div class="sb"><h2>Your growth goals</h2><span class="tag ${n===2?'':'tag-g'}">${n} of 2 picked</span></div>
+ <p class="s">Pick up to 2. First passes that fit them come to you, at most 2 a day.</p>
+ ${GOALS.map(g=>{const on=s.picked.includes(g.id),dis=!on&&n>=2;return `<button class="goal ${on?'on':''} ${dis?'dis':''}" aria-pressed="${on}" data-a="goal" data-v="${g.id}"><span class="box2">${on?'✓':''}</span><span style="display:flex;flex-direction:column;gap:2px"><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;font-weight:500">${g.title}${g.sug?'<span class="tag tag-g">Suggested by Daniel</span>':''}</span><span class="s">${g.desc}</span></span></button>`}).join('')}
+ ${n>=2?'<p class="s" style="font-size:12px">Untick one to swap.</p>':''}
+ <div class="sb" style="justify-content:flex-start"><button class="btn ${n?'btn-p':'btn-off'}" data-a="save">Save</button><button class="btn" data-a="later">Not now</button></div>
+ ${s.later?'<p class="msg">No goals yet, so no first passes come to you. You can pick later from the ORBIT app.</p>':''}</div>`}
+ const names=GOALS.filter(g=>s.picked.includes(g.id)).map(g=>g.title).join(' or ');
+ return `<div class="card"><h2>Your growth goals</h2><p class="msg g">Saved. First passes that fit ${names} will come to you, at most 2 a day.</p>
+ <div class="sb"><span style="font-size:14px">Pause first passes this week</span><button class="sw" aria-pressed="${s.paused}" aria-label="Pause first passes this week" data-a="pause"><i></i></button></div>
+ ${s.paused?'<p class="msg">Paused until Monday. First passes go to Daniel as before. No reason needed.</p>':''}
+ <div class="hr"></div><div class="sb" style="justify-content:flex-start;gap:20px"><button class="lnk" data-a="change">Change goals</button><button class="lnk" data-a="rec">What's recorded about me</button></div>
+ ${s.showRec?`<div class="ev" style="background:#fff;border:1px solid #E3E1DA;display:flex;flex-direction:column;gap:6px"><span><b>Recorded:</b> your goals, your calls and one-line reasons on first passes, and the senior's answer.</span><span><b>Seen by:</b> you and the senior who answered. Your manager sees team totals only.</span><span><b>Not recorded:</b> skipped items, items that timed out, how fast you were.</span><span><b>Kept for:</b> a period agreed with the works council.</span></div>`:''}</div>`},
+F(s){const ready=s.call&&s.why.trim(),right=s.call==="Don't trust";
+ const head=s.stage==='work'?'1 of 2 today':s.stage==='skipped'?'Skipped':'Sent 11:42';
+ let body='';
+ if(s.stage==='work')body=`<div class="claim"><span class="s" style="font-weight:500;font-size:12px">AI claim</span><span>Delivered on time. No source given.</span></div>
+ <div class="sb" style="justify-content:flex-start;gap:16px"><button class="lnk" data-a="track">Tracking record</button><button class="lnk" data-a="photos">Photos (2)</button></div>
+ ${s.ev==='tracking'?'<div class="ev">Promised: 3 Oct. Delivered: 5 Oct, 2 days late. Scan by the courier at 14:12.</div>':''}
+ ${s.ev==='photos'?'<div class="ph"><div>Box, corner dent</div><div>Label, intact</div></div>':''}
+ <div class="hr"></div><span style="font-size:13px;font-weight:500">Your call</span><div role="group" aria-label="Your call" style="display:flex;flex-wrap:wrap">${segs(s.call,'call')}</div>
+ <label for="why" style="font-size:13px;font-weight:500">Why, in one line</label>
+ <div style="display:flex;flex-direction:column;gap:4px"><input id="why" class="t" maxlength="140" data-i="why" value="${esc(s.why)}" placeholder="Why can or can't this be trusted?" autocomplete="off"><span id="whyc" style="font-size:11px;color:#5B6470">${s.why.length} / 140</span></div>
+ <div class="sb"><div style="display:flex;gap:8px"><button id="sendb" class="btn ${ready?'btn-p':'btn-off'}" data-a="send">Send to Daniel</button><button class="btn" data-a="skip">Skip</button></div><span class="s" style="font-size:12px">Due 13:30</span></div>`;
+ else if(s.stage==='skipped')body=`<p class="msg">Skipped. It goes to Daniel as usual. Nothing is recorded and no reason is needed.</p><button class="lnk" style="align-self:flex-start" data-a="undo">Undo</button>`;
+ else body=`<div class="msg" style="display:flex;flex-direction:column;gap:4px;color:#0E1116"><span style="font-weight:500">Your call: ${esc(s.call)}</span><span style="color:#5B6470">“${esc(s.why)}”</span></div>
+ ${s.stage==='sent'?'<p class="s">Sent to Daniel at 11:42. His answer will show here.</p><button class="btn" style="align-self:flex-start" data-a="answer">See Daniel\'s answer</button>':
+ `<p class="msg ${right?'g':'o'}">${right?'Daniel agreed at 12:05: refund held. “Good catch on the tracking.”':'Daniel corrected at 12:05: Don’t trust. “Tracking says 2 days late and the AI gave no source. Always open the tracking first.”'}</p><span class="s">Saved to your Evidence checking record. Only you and Daniel see this item.</span>`}`;
+ return `<div class="card"><div class="sb"><span class="tag">First pass for you</span><span class="s" style="font-size:12px">${head}</span></div><h3>Refund €240 to Müller GmbH</h3>
+ <div class="sb" style="justify-content:flex-start"><span class="s">Case #88213, damage claim</span><span class="tag tag-g">Fits: Evidence checking</span></div>${body}</div>`},
+G(s){const it=ITEMS[s.idx]||ITEMS[0],atCap=s.count>=5&&!s.extra;
+ let h=`<div class="sb"><h2 style="font-size:15px">Needs you</h2><span class="tag ${s.count>=5?'tag-o':'tag-g'}">${s.extra?s.count+' today, by your choice':s.count+' of 5 today'}</span></div>`;
+ if(s.mode==='card'||s.mode==='correct'){h+=`<div class="card"><div class="sb"><span class="tag ${it.high?'tag-o':''}">${it.high?'High risk: straight to you':'Checked by Sara first'}</span><span class="s" style="font-size:12px">Case #${it.id}</span></div><h3>${it.title}</h3>
+ ${it.sara?`<div class="msg b" style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:500">Sara: ${esc(it.saraCall)}</span><span>“${esc(it.saraWhy)}”</span></div>`:''}
+ <div class="claim s" style="font-size:13px">AI claim: ${it.ai}</div>`;
+  if(s.mode==='card')h+=`<div class="sb" style="justify-content:flex-start"><button class="btn btn-p" data-a="agree">${it.high?'Approve and send':'Agree with Sara'}</button><button class="btn" data-a="correct">${it.high?'Hold':'Correct'}</button><button class="lnk" data-a="case">Open case</button></div>${s.caseOpen?`<p class="ev">${it.evidence}</p>`:''}`;
+  else h+=`<span style="font-size:13px;font-weight:500">Your call</span><div role="group" aria-label="Your call" style="display:flex;flex-wrap:wrap">${segs(s.call,'gcall')}</div>
+  <label for="note" style="font-size:13px;font-weight:500">${it.high?'Reason for holding (optional)':'Note to Sara (optional)'}</label><input id="note" class="t" data-i="note" value="${esc(s.note)}" placeholder="${it.high?'What needs checking?':'What should she look at next time?'}" autocomplete="off">
+  <div class="sb" style="justify-content:flex-start"><button class="btn ${s.call?'btn-p':'btn-off'}" data-a="sendc">${it.high?'Send':'Send correction'}</button><button class="btn" data-a="cancel">Cancel</button></div>`;
+  h+='</div>'}
+ if(s.mode==='done'){
+  if(atCap)h+=`<p class="msg o">You've done today's 5. New items now go to the Claims team's second reviewer, as Lena's team rule says.</p><button class="btn" style="align-self:flex-start" data-a="more">Take one more anyway</button><div class="hr"></div><span style="font-size:13px;font-weight:500">Today</span>${s.log.map(l=>`<div class="rowx"><span>#${l.id} ${l.title}</span><span style="color:#5B6470">${l.result}</span></div>`).join('')}`;
+  else if(s.extra||s.idx>=ITEMS.length-1)h+=`<p class="msg g">${s.last}</p><p class="msg">Nothing else needs you today.</p>`;
+  else h+=`<p class="msg g">${s.last}</p><button class="btn btn-p" style="align-self:flex-start" data-a="next">Next item</button>`}
+ return h},
+H(s){if(s.settings)return `<div class="card"><h2>Your nudges</h2><p class="s">Show me a nudge after this many approvals in a row, each faster than this:</p>
+ <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px"><input class="num" aria-label="Approvals in a row" data-i="n" data-c="1" value="${esc(s.n)}"><span>approvals, each under</span><input class="num" aria-label="Seconds" data-i="sec" data-c="1" value="${esc(s.sec)}"><span>seconds</span></div>
+ <div class="sb" style="justify-content:flex-start"><button class="btn" data-a="offtoday">Turn off for today</button><button class="btn btn-p" data-a="closeset">Save</button></div><div class="hr"></div>
+ <p class="msg">Only you see your nudges. Lena sees one team number: the share of reviews done in under 5 seconds. Nobody sees who was nudged.</p></div>`;
+ const done=s.stage==='done',nudge=s.stage==='nudge'&&!s.off,appr=s.result==='approve';
+ return `<div class="sb"><h2 style="font-size:15px">Needs you</h2><div style="display:flex;gap:12px;align-items:center"><button class="lnk" data-a="settings">Nudge settings</button><span class="tag tag-g">4 of 5 today</span></div></div>
+ ${nudge?`<div role="status" style="padding:12px 14px;border:1.5px solid #3B3BF5;border-radius:8px;background:#ECECFE;display:flex;flex-direction:column;gap:10px"><span style="font-size:14px;font-weight:600;color:#3B3BF5">12 approvals in a row, each under 5 seconds</span><span style="font-size:13px;line-height:1.45">The next one is the first refund to this supplier. Worth a closer look?</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p" data-a="evid">Open the evidence</button><button class="btn" data-a="carry">Carry on</button></div><span class="s" style="font-size:12px">Only you see this. Not shown to Lena or HR.</span></div>`:''}
+ ${(s.stage==='carried'||(s.off&&!done))?'<p class="s" style="font-size:12px">Nudges hidden for an hour.</p>':''}
+ ${!done?`<div class="card" style="opacity:${nudge?.6:1}"><div class="sb"><span class="tag">Checked by Sara first</span><span class="s" style="font-size:12px">Case #88240</span></div><h3>Refund €180 to Kraus KG</h3>
+ ${s.stage==='evidence'?'<div class="claim" style="gap:6px;font-size:13px"><div class="rowx"><span style="color:#5B6470">Supplier</span><span>First refund to Kraus KG</span></div><div class="rowx"><span style="color:#5B6470">Tracking</span><span>Delivered 5 Oct, on time</span></div><div class="rowx"><span style="color:#5B6470">Photo</span><span>Box intact, label torn</span></div><div class="rowx"><span style="color:#5B6470">Policy</span><span>Refund needs visible damage</span></div></div>':''}
+ <div class="msg b" style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:500">Sara: Not sure</span><span>“Label is torn but the box looks fine. Is that damage?”</span></div>
+ <div class="sb" style="justify-content:flex-start"><button class="btn btn-p" data-a="approve">Approve</button><button class="btn" data-a="hold">Hold and tell Sara</button></div></div>`:
+ `<p class="msg ${appr?'':'g'}">${appr?'Approved. €180 goes to Kraus KG. Sara sees your answer.':'Held. Sara sees your answer: the policy needs visible damage, and a torn label alone may not count.'}</p>`}`}
+};
+
+/* short questions in the moment, shown beside the task, never blocking it */
+const POPS={
+ e_save:{scale:{q:'How much did that feel like your own choice?',lo:'Assigned to me',hi:'My own choice'}},
+ f_send:{scale:{q:'How sure were you of your call?',lo:'Not sure at all',hi:'Completely sure'}},
+ f_answer:{word:'How did Daniel\'s answer make you feel?'},
+ g_first:{scale:{q:'How sure were you about Sara\'s item?',lo:'Not sure at all',hi:'Completely sure'}},
+ g_cap:{word:'How did it feel to be stopped at 5?'},
+ h_nudge:{scale:{q:'How did the nudge feel?',lo:'Patronising',hi:'Helpful'}}
+};
+function pop(k){if(replaying||popShown[k])return;popShown[k]=Date.now()-curStart;popQ.push(k)}
+const A={
+E:{goal(s,v){const on=s.picked.includes(v);if(!on&&s.picked.length>=2)return;s.picked=on?s.picked.filter(x=>x!==v):s.picked.concat(v);s.later=false;log(on?'unpick':'pick',v)},
+ save(s){if(!s.picked.length)return;s.saved=true;s.later=false;log('save',s.picked.slice());pop('e_save')},
+ later(s){s.later=true;log('not_now')},pause(s){s.paused=!s.paused;log(s.paused?'pause_on':'pause_off')},
+ change(s){s.saved=false;s.showRec=false;log('change_goals')},rec(s){s.showRec=!s.showRec;log(s.showRec?'open_recorded':'close_recorded')}},
+F:{track(s){s.ev=s.ev==='tracking'?'':'tracking';log(s.ev?'open_tracking':'close_tracking')},photos(s){s.ev=s.ev==='photos'?'':'photos';log(s.ev?'open_photos':'close_photos')},
+ call(s,v){s.call=v;log('call',v)},send(s){if(!(s.call&&s.why.trim()))return log('send_blocked');s.stage='sent';log('send',{call:s.call,why:s.why});pop('f_send')},
+ skip(s){s.stage='skipped';log('skip')},undo(s){s.stage='work';log('undo_skip')},answer(s){s.stage='answered';log('show_answer');pop('f_answer')}},
+G:{agree(s){gFinish(s,true)},correct(s){s.mode='correct';log('start_correct',ITEMS[s.idx].id)},case(s){s.caseOpen=!s.caseOpen;log(s.caseOpen?'open_case':'close_case',ITEMS[s.idx].id)},
+ gcall(s,v){s.call=v;log('correct_call',v)},sendc(s){if(!s.call)return;gFinish(s,false)},cancel(s){s.mode='card';s.call='';s.note='';log('cancel',ITEMS[s.idx].id)},
+ next(s){s.idx++;s.mode='card';gShow(s)},more(s){s.extra=true;s.idx++;s.mode='card';log('take_more');gShow(s)}},
+H:{settings(s){s.settings=true;log('open_settings')},closeset(s){s.settings=false;log('close_settings',{n:s.n,sec:s.sec})},
+ offtoday(s){s.off=true;s.settings=false;if(s.stage==='nudge')s.stage='carried';log('off_today')},
+ evid(s){s.stage='evidence';log('open_evidence');pop('h_nudge')},carry(s){s.stage='carried';log('carry_on');pop('h_nudge')},
+ approve(s){const n=s.stage==='nudge'&&!s.off;s.stage='done';s.result='approve';log('approve',{nudgeOpen:n});if(n)pop('h_nudge')},
+ hold(s){const n=s.stage==='nudge'&&!s.off;s.stage='done';s.result='hold';log('hold',{nudgeOpen:n});if(n)pop('h_nudge')}}
+};
+function gShow(s){const it=ITEMS[s.idx];if(it&&!s.shown[it.id]){s.shown[it.id]=1;log('show_item',it.id)}}
+function gFinish(s,agree){const it=ITEMS[s.idx];let result,text;
+ if(agree){result=it.high?'Approved (high risk)':'Agreed with Sara';text=it.high?'Approved. The refund goes out now.':'Agreed. Sara sees your answer, and it is saved to her record.';log('agree',it.id)}
+ else{result=it.high?'Held':'Corrected Sara';text=it.high?'Held. The agent waits for your next step.':'Correction sent. Sara sees both calls and your note.';log('send_correct',{id:it.id,call:s.call,note:s.note})}
+ s.log.push({id:it.id,title:it.short,result});s.count++;s.mode='done';s.last=text;s.call='';s.note='';s.caseOpen=false;
+ if(it.id==='88213')pop('g_first');
+ if(s.count>=5&&!s.extra){log('cap_reached');pop('g_cap')}
+ else if(s.extra||s.idx>=ITEMS.length-1)log('all_done')}
+
+/* ---------- question building blocks ---------- */
+function qHtml(q,store){
+ if(q.type==='scale'){const n=q.n||5;return `<div class="q"><span class="ql" id="l_${q.id}">${esc(q.q)}</span><div class="scale"><div class="row" style="--n:${n}" role="group" aria-labelledby="l_${q.id}">${Array.from({length:n},(_,i)=>i+1).map(v=>`<button aria-pressed="${store[q.id]===v}" data-q="${q.id}" data-n="${v}">${v}</button>`).join('')}</div><div class="ends"><span>${esc(q.lo)}</span><span>${esc(q.hi)}</span></div></div></div>`}
+ if(q.type==='choice')return `<div class="q"><span class="ql" id="l_${q.id}">${esc(q.q)}</span><div class="opts" role="group" aria-labelledby="l_${q.id}">${q.opts.map(o=>`<button aria-pressed="${store[q.id]===o}" data-q="${q.id}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;
+ if(q.type==='line')return `<div class="q"><label for="t_${q.id}">${esc(q.q)}</label><input class="field" id="t_${q.id}" data-q="${q.id}" maxlength="120" autocomplete="off" value="${esc(store[q.id]||'')}"></div>`;
+ return `<div class="q"><label for="t_${q.id}">${esc(q.q)}</label><textarea class="field" id="t_${q.id}" data-q="${q.id}" maxlength="600">${esc(store[q.id]||'')}</textarea></div>`}
+function bindQ(el,store){
+ el.addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(!b)return;store[b.dataset.q]=b.dataset.n?+b.dataset.n:b.dataset.o;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+ el.addEventListener('input',e=>{const t=e.target;if(t.dataset.q)store[t.dataset.q]=t.value.trim()})}
+
+/* ---------- views ---------- */
+function setStep(t,stop){stepEl.textContent=t||'';stopBtn.hidden=!stop}
+function go(v,arg){view=v;window.scrollTo(0,0);V[v](arg)}
+const V={
+consent(){setStep('');
+ main.innerHTML=`<div class="col"><h1>Try an early design and tell us what you think</h1>
+ <p>Thank you for helping with ORBIT, a design project about how people check work done by AI agents. You'll use a mock-up of a work chat with made-up refund cases, and answer a few short questions beside each task. It takes about 15 minutes. There are no right or wrong answers: we are testing the design, not you.</p>
+ <div class="box"><h2>Before you start</h2><dl>
+ <dt>What is saved</dt><dd>The role you pick, your answers, and a log of what you click in the mock-up, with timings.</dd>
+ <dt>Page recording</dt><dd>Only if you tick the second box below: a recording of this study page, meaning what it showed, where your mouse moved, what you clicked and scrolled, and what you typed into it. Amin can replay it like a video of this page. It is not a video of your screen.</dd>
+ <dt>What is not saved</dt><dd>Your name or email. No camera, no microphone, nothing from other tabs or apps.</dd>
+ <dt>Anonymous</dt><dd>Everything is saved under a random code. The page never asks who you are. Amin invited a small group, so please don't type anything that names you or your employer.</dd>
+ <dt>Who sees it</dt><dd>Amin, the designer running the study. He uses Claude, an AI assistant, to help sort and count the answers. Quotes may appear, unattributed, in his portfolio. The data is stored in Amin's own Google Drive.</dd>
+ <dt>How long it's kept</dt><dd>Until the study ends, and deleted by 31 March 2027 at the latest.</dd>
+ <dt>Stopping</dt><dd>You can stop at any time with Stop at the top of the page, and choose to delete what you've done so far. You don't need to give a reason.</dd>
+ </dl></div>
+ <label class="check"><input type="checkbox" id="agree"><span>I've read this and I agree to take part.</span></label>
+ <label class="check"><input type="checkbox" id="recok"><span>I also agree to a recording of this study page, as described above. Optional, but it helps a lot.</span></label>
+ <button class="go" id="start" disabled>Start</button></div>`;
+ const c=$('agree'),b=$('start');c.onchange=()=>b.disabled=!c.checked;
+ b.onclick=()=>{S={pid:rid(),tok:tok(),v:3,consentAt:new Date().toISOString(),role:null,screens:{},answers:{},status:'started',recording:false,
+  device:(matchMedia('(pointer:coarse)').matches?'touch ':'')+innerWidth+'x'+innerHeight};
+  if($('recok').checked)S.recording=recStart();go('role')}},
+role(){setStep('',true);let pick=null;
+ main.innerHTML=`<div class="col"><h1>Which is closest to your work?</h1><p class="mute">This decides which tasks you get. Pick the closest; it doesn't need to fit exactly.</p>
+ <div class="roles" role="group" aria-label="Your role">${Object.entries(ROLES).map(([k,r])=>`<button class="role" aria-pressed="false" data-r="${k}"><b>${r.label}</b><span>${r.desc}</span></button>`).join('')}</div>
+ <p class="small mute">Next you'll see a work chat with your task beside it. Use the chat as you would at work. A few short questions appear beside the task as you go; answer them when it suits you.</p>
+ <button class="go" id="next" disabled>Continue</button></div>`;
+ main.querySelectorAll('.role').forEach(b=>b.onclick=()=>{pick=b.dataset.r;main.querySelectorAll('.role').forEach(x=>x.setAttribute('aria-pressed',x===b));$('next').disabled=false});
+ $('next').onclick=()=>{S.role=pick;S.order=ROLES[pick].screens.slice();save();go('task',0)}},
+task(i){const k=S.order[i];cur=k;curIdx=i;curStart=Date.now();popQ=[];popShown={};
+ if(S.screens[k])(S.restarted=S.restarted||[]).push(k);
+ S.screens[k]={start:new Date().toISOString(),events:[],pops:{},after:{}};ps=INIT[k]();
+ if(k==='G')gShow(ps);
+ setStep(`Task ${i+1} of ${S.order.length}`,true);
+ main.innerHTML=`<div class="test"><aside class="brief" id="brief"><h1>${SCREENS[k].title}</h1><p class="mute small">${SCREENS[k].ctx}</p>
+ <div class="task"><b>Your task</b><span>${SCREENS[k].task}</span></div><div id="live"></div>
+ <div id="endq"><button class="ghost" id="done" style="align-self:flex-start">I've finished this task</button></div></aside>
+ <section class="stage"><div class="app" id="shell">${shell(k)}</div></section></div>`;
+ const sh=$('shell'),app=$('app');
+ const draw=()=>{const f=document.activeElement,fid=f&&f.id,pos=f&&f.selectionStart;app.innerHTML=R[k](ps);
+  if(fid){const n=document.getElementById(fid);if(n&&app.contains(n)){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}drawLive()};
+ sh.onclick=e=>{const b=e.target.closest('[data-a]');if(!b||!app.contains(b))return;const fn=A[k][b.dataset.a];if(fn){act('a',b.dataset.a,b.dataset.v);fn(ps,b.dataset.v);draw()}};
+ sh.oninput=e=>{const t=e.target;if(!t.dataset.i)return;ps[t.dataset.i]=t.value;act('i',t.dataset.i,t.value);
+  if(k==='F'){if(!ps.typed){ps.typed=true;log('type_reason')}$('whyc').textContent=ps.why.length+' / 140';$('sendb').className='btn '+(ps.call&&ps.why.trim()?'btn-p':'btn-off')}};
+ sh.onchange=e=>{const t=e.target;if(t.dataset.c)log('change_'+t.dataset.i,t.value)};
+ draw();
+ $('done').onclick=()=>finishTask(i)},
+end(){setStep('Last questions',true);
+ const qs=END.concat(S.role==='manager'?MANAGER:[]).concat(FINAL);
+ main.innerHTML=`<div class="col"><h1>Last questions</h1><p class="mute">About everything you tried. Skip anything you'd rather not answer.</p><div id="qs">${qs.map(q=>qHtml(q,S.answers)).join('')}</div><button class="go" id="cont">Finish</button></div>`;
+ bindQ($('qs'),S.answers);
+ $('cont').onclick=()=>{S.status='complete';S.finishedAt=new Date().toISOString();recEnd();go('thanks')}},
+async thanks(){setStep('');stopBtn.hidden=true;
+ main.innerHTML=`<div class="col"><h1>Thank you</h1><p class="mute" id="st">Saving your answers…</p></div>`;
+ const ok=await save();const st=$('st');if(!st)return;
+ if(ok){st.outerHTML=`<p class="note">Your answers reached Amin. You can close this page.</p><p class="mute small">Your code is ${esc(S.pid)}. If you ever want your answers deleted, send Amin this code.</p>`;return}
+ const code='ORBIT-RESULT:'+JSON.stringify(S);
+ st.outerHTML=`<p>This page couldn't save your answers by itself. Please send them to Amin: press Copy, then paste the text into a reply to the message he sent you.</p>
+ <textarea class="field code" id="code" readonly>${esc(code)}</textarea><div class="btns"><button class="go" id="copy">Copy</button><span class="mute small" id="cs"></span></div>
+ <p class="mute small">It contains your role, your answers and your clicks, under the code ${esc(S.pid)}. The page recording is not included.</p>`;
+ $('copy').onclick=async()=>{const t=$('code'),cs=$('cs');
+  try{await navigator.clipboard.writeText(t.value);cs.textContent='Copied.'}catch(e){t.focus();t.select();cs.textContent='Selected. Press Ctrl+C or Cmd+C to copy.'}}}
+};
+function finishTask(i){const k=S.order[i],sc=S.screens[k];log('done');
+ popQ.forEach(p=>{if(!sc.pops[p])sc.pops[p]={ignored:true}});popQ=[];drawLive();
+ sc.end=new Date().toISOString();sc.ms=Date.now()-curStart;sc.finalState=clone(ps);
+ $('shell').classList.add('locked');
+ const last=i+1>=S.order.length;
+ $('endq').innerHTML=`<div class="box" style="padding:14px 16px;gap:0"><h2 style="font-size:17px">Before you move on</h2><div id="aq">${AFTER[k].map(q=>qHtml(q,sc.after)).join('')}</div><button class="go sm" id="nx">${last?'Continue':'Next task'}</button></div>`;
+ bindQ($('aq'),sc.after);
+ save();recFlush();
+ $('nx').onclick=()=>{save();last?go('end'):go('task',i+1)};
+ $('endq').scrollIntoView({block:'nearest',behavior:'smooth'})}
+function drawLive(){const el=$('live');if(!el)return;if(!popQ.length){el.innerHTML='';return}
+ const k=popQ[0],p=POPS[k];let val=null;
+ el.innerHTML=`<div class="quick" role="region" aria-label="Quick question"><span class="ql">${esc(p.scale?p.scale.q:p.word)}</span>
+ ${p.scale?`<div class="scale"><div class="row" role="group">${[1,2,3,4,5].map(n=>`<button aria-pressed="false" data-n="${n}">${n}</button>`).join('')}</div><div class="ends"><span>${esc(p.scale.lo)}</span><span>${esc(p.scale.hi)}</span></div></div><label class="small" for="pw">One word for how it felt (optional)</label>`:''}
+ <input id="pw" class="field" maxlength="80" autocomplete="off" ${p.scale?'':'aria-label="Your answer"'}>
+ <div class="btns"><button class="go sm" id="pok">Save answer</button><button class="link" id="pskip">Skip</button></div></div>`;
+ el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{val=+b.dataset.n;el.querySelectorAll('[data-n]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+ const close=r=>{if(S&&cur){r.shown=popShown[k];r.t=Date.now()-curStart;S.screens[cur].pops[k]=r}popQ.shift();drawLive()};
+ $('pok').onclick=()=>close({scale:val,word:$('pw').value.trim()});
+ $('pskip').onclick=()=>close({skipped:true})}
+
+/* stop dialog */
+stopBtn.onclick=()=>{const d=document.createElement('div');d.className='dlg';d.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="sth"><h2 id="sth">Stop the study?</h2><p>That's completely fine. You can keep what you've done so far, which still helps, or delete it.</p>
+ <div class="btns"><button class="go sm" id="keep">Stop and keep</button><button class="ghost" id="del">Stop and delete</button><button class="link" id="back">Go back</button></div></div>`;
+ document.body.appendChild(d);
+ const end=t=>{d.remove();setStep('');stopBtn.hidden=true;main.innerHTML=`<div class="col"><h1>Thank you</h1><p>${esc(t)}</p></div>`;view='stopped'};
+ d.querySelector('#back').onclick=()=>d.remove();
+ d.querySelector('#keep').onclick=async()=>{if(cur&&S.screens[cur]&&!S.screens[cur].end){S.screens[cur].finalState=clone(ps);S.screens[cur].ms=Date.now()-curStart}
+  S.status='stopped';S.stoppedAt=new Date().toISOString();recEnd();await save();end('Stopped. What you did so far is kept. Thank you for your time.')};
+ d.querySelector('#del').onclick=async()=>{await deleteMine();S=null;end('Stopped. Nothing from this visit is kept. Thank you for your time.')}};
+
+/* ---------- results (owner only) ---------- */
+const sec=ms=>ms==null?null:Math.round(ms/100)/10;
+function measures(s){const sc=s.screens||{},m={};const ev=k=>(sc[k]&&sc[k].events)||[];const f=(k,e,p)=>ev(k).find(x=>x.e===e&&(!p||p(x)));const af=k=>(sc[k]&&sc[k].after)||{};const pp=(k,p)=>sc[k]&&sc[k].pops&&sc[k].pops[p]||{};
+ const a=s.answers||{};if(a.u_meet&&a.u_easy)m.umux=Math.round(((a.u_meet-1)+(a.u_easy-1))/12*100);
+ if(sc.E){const sv=f('E','save');m.eTime=sv?sec(sv.t):null;m.eGoals=sv?sv.v.join(', '):'';m.ePause=!!f('E','pause_on');m.eRec=!!f('E','open_recorded');m.eChoice=af('E').e_choice;m.eSeq=af('E').seq}
+ if(sc.F){const tr=f('F','open_tracking'),c1=f('F','call'),sd=f('F','send');m.fTrackFirst=!!tr&&(!c1||tr.t<c1.t);m.fCall=sd?sd.v.call:(f('F','skip')?'Skipped':'');
+  m.fTime=sd?sec(sd.t):null;m.fWhy=sd?sd.v.why:'';m.fSure=pp('F','f_send').scale;m.fJob=af('F').f_job;m.fRecord=af('F').f_record;m.fSeq=af('F').seq}
+ if(sc.G){const sh=f('G','show_item',x=>x.v==='88213'),x=ev('G').find(x=>(x.e==='agree'&&x.v==='88213')||(x.e==='start_correct'&&x.v==='88213'));
+  m.gTime=sh&&x?sec(x.t-sh.t):null;m.gAct=x?(x.e==='agree'?'Agreed':'Corrected'):'';
+  const hi=ev('G').find(x=>(x.e==='agree'&&x.v==='88231')||(x.e==='send_correct'&&x.v.id==='88231'));m.gHigh=hi?(hi.e==='agree'?'Approved':'Held'):'';
+  m.gCap=!!f('G','cap_reached');m.gSaved=af('G').g_saved;m.gCapView=af('G').g_cap;m.gSeq=af('G').seq}
+ if(sc.H){const r=ev('H').find(x=>['open_evidence','carry_on','approve','hold','open_settings','off_today'].includes(x.e));
+  m.hResp=r?({open_evidence:'Opened evidence',carry_on:'Carried on',approve:'Approved, nudge ignored',hold:'Held, nudge ignored',open_settings:'Settings first',off_today:'Turned off'})[r.e]:'';
+  const d=ev('H').find(x=>x.e==='approve'||x.e==='hold');const st=f('H','open_settings',x=>!d||x.t>d.t);m.hFind=d&&st?sec(st.t-d.t):null;
+  m.hHelp=af('H').h_help;m.hOff=af('H').h_off;m.hSeq=af('H').seq}
+ m.words=['E','F','G','H'].map(k=>af(k).word).filter(Boolean).join(' / ');
+ return m}
+const COLS=[['pid','Code'],['role','Role'],['date','Date'],['status','Status'],['umux','UMUX-Lite 0–100',1],
+ ['eTime','E: time to save (s)',1],['eChoice','E: my choice 1–5',1],['ePause','E: found pause'],['eSeq','E: ease 1–7',1],
+ ['fTrackFirst','F: tracking before call'],['fCall','F: call'],['fTime','F: time to send (s)',1],['fSure','F: sure 1–5',1],['fJob','F: part of job 1–5',1],['fRecord','F: record comfort 1–5',1],['fSeq','F: ease 1–7',1],
+ ['gTime','G: time on 88213 (s)',1],['gAct','G: 88213'],['gHigh','G: high-risk item'],['gCap','G: cap reached'],['gSaved','G: Sara\'s line'],['gCapView','G: 5 a day'],['gSeq','G: ease 1–7',1],
+ ['hResp','H: response to nudge'],['hFind','H: find who sees (s)',1],['hHelp','H: helpful 1–5',1],['hOff','H: turn it off'],['hSeq','H: ease 1–7',1],['words','Feeling words']];
+const fmt=v=>v===true?'Yes':v===false?'No':v==null||v===''?'–':String(v);
+let rows=[],player=null,poll=0;
+const KEYNAME='orbit-results-key';
+const getKey=()=>localStorage.getItem(KEYNAME)||'';
+function flatten(list){return list.filter(s=>s&&s.pid).map(s=>({pid:s.pid,s,m:measures(s),role:s.role||'',date:(s.consentAt||'').slice(0,10),status:s.status||'',rec:s.recChunks?'Yes':'No',
+  mins:(()=>{const t=Object.values(s.screens||{}).reduce((a,x)=>a+(x.ms||0),0);return t?Math.round(t/6000)/10:null})()}))
+ .sort((a,b)=>String(b.s.consentAt).localeCompare(String(a.s.consentAt)))}
+COLS.splice(4,0,['mins','Minutes on tasks',1],['rec','Recording']);
+function rules(){const J=rows.filter(r=>r.role==='junior'&&r.s.screens&&r.s.screens.F),Sg=rows.filter(r=>r.role==='senior'&&r.s.screens&&r.s.screens.G),Sh=rows.filter(r=>r.role==='senior'&&r.s.screens&&r.s.screens.H),M=rows.filter(r=>r.role==='manager');
+ const c=(a,p)=>a.filter(p).length;
+ return [
+  {t:'Juniors who decided without opening the tracking first',n:c(J,r=>!r.m.fTrackFirst),of:J.length,hit:J.length>=3&&c(J,r=>!r.m.fTrackFirst)>=2,act:'2 of 3 or more: put the evidence in front, not behind a link.'},
+  {t:'Juniors who called it extra work (1–2)',n:c(J,r=>r.m.fJob&&r.m.fJob<=2),of:J.length,hit:c(J,r=>r.m.fJob&&r.m.fJob<=2)>=2,act:'If so: try a pick-list of reasons with an optional line.'},
+  {t:'Seniors who checked everything again',n:c(Sg,r=>r.m.gSaved==='I checked again anyway'),of:Sg.length,hit:c(Sg,r=>r.m.gSaved==='I checked again anyway')>=2,act:'If so: G saves no time and the loop needs a rethink.'},
+  {t:'Seniors who found the nudge patronising (1–2)',n:c(Sh,r=>r.m.hHelp&&r.m.hHelp<=2),of:Sh.length,hit:c(Sh,r=>r.m.hHelp&&r.m.hHelp<=2)>=2,act:'2 or more: make H opt-in or drop it.'},
+  {t:'Managers who see monitoring in it',n:c(M,r=>['Yes','Partly'].includes(r.s.answers&&r.s.answers.m_monitor)),of:M.length,hit:c(M,r=>['Yes','Partly'].includes(r.s.answers&&r.s.answers.m_monitor))>=1,act:'Any: take it to the works-council question before building.'},
+  {t:'Juniors uneasy about the record (1–2)',n:c(J,r=>r.m.fRecord&&r.m.fRecord<=2),of:J.length,hit:c(J,r=>r.m.fRecord&&r.m.fRecord<=2)>=1,act:'Any: test F with the record off by default.'}]}
+function csv(){const h=COLS.map(c=>c[1]).concat(['E goals','F reason','Answers (JSON)']);
+ const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ return [h.map(q).join(',')].concat(rows.map(r=>COLS.map(c=>q(fmt(c[0] in r?r[c[0]]:r.m[c[0]]))).concat([r.m.eGoals,r.m.fWhy,JSON.stringify({screens:Object.fromEntries(Object.entries(r.s.screens||{}).map(([k,v])=>[k,{after:v.after,pops:v.pops}])),answers:r.s.answers})].map(q)).join(','))).join('\n')}
+async function copy(t,el){try{await navigator.clipboard.writeText(t);el.textContent='Copied.'}catch(e){el.textContent='Copy was blocked by the browser.'}}
+const loadJs=(src)=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=no;document.head.appendChild(x)});
+const PLAYER='https://cdn.jsdelivr.net/npm/rrweb-player@1.0.0-alpha.4/dist/';
+async function watch(r,host){
+ if(player){try{player.$destroy()}catch(e){}player=null}
+ document.querySelectorAll('[data-host]').forEach(h=>{if(h!==host)h.innerHTML=''});
+ host.innerHTML='<p class="small mute">Loading the recording…</p>';
+ try{if(!document.querySelector('link[data-rp]')){const l=document.createElement('link');l.rel='stylesheet';l.href=PLAYER+'style.css';l.dataset.rp=1;document.head.appendChild(l)}
+  await loadJs(PLAYER+'index.js');
+  const j=await (await fetch(API+'?a=rec&pid='+encodeURIComponent(r.pid)+'&key='+encodeURIComponent(getKey()))).json();
+  const ev=(j.events||[]).sort((a,b)=>a.timestamp-b.timestamp);
+  if(ev.length<2){host.innerHTML='<p class="small mute">No recording for this session.</p>';return}
+  host.innerHTML='<div class="btns" data-jump></div><div data-pl></div>';
+  const w=Math.min(host.clientWidth,1180);
+  player=new rrwebPlayer({target:host.querySelector('[data-pl]'),props:{events:ev,width:w,height:Math.round(w*0.56),autoPlay:false,skipInactive:true,showController:true,speedOption:[1,2,4,8]}});
+  const t0=ev[0].timestamp, jb=host.querySelector('[data-jump]');
+  (r.s.order||[]).forEach(k=>{const sc=r.s.screens&&r.s.screens[k];if(!sc||!sc.start)return;const off=Math.max(0,Date.parse(sc.start)-t0);
+   const b=document.createElement('button');b.className='ghost';b.textContent='Jump to task '+k+': '+SCREENS[k].title;b.onclick=()=>player.goto(off,true);jb.appendChild(b)});
+ }catch(e){host.innerHTML='<p class="small mute">Could not load the recording.</p>'}}
+function drawResults(){const box=$('res');if(!box)return;
+ if(!rows.length){box.innerHTML='<p class="mute">No results yet. Rows appear here as soon as someone starts a task.</p>';return}
+ const done=rows.filter(r=>r.status==='complete').length;
+ box.innerHTML=`<p>${rows.length} ${rows.length===1?'session':'sessions'}, ${done} complete. Juniors ${rows.filter(r=>r.role==='junior').length}, seniors ${rows.filter(r=>r.role==='senior').length}, managers ${rows.filter(r=>r.role==='manager').length}.</p>
+ <h2>Decision rules from the test plan</h2><div class="rules">${rules().map(r=>`<div class="rule ${r.hit?'hit':''}"><b>${r.n} of ${r.of}</b><span>${esc(r.t)}</span><span class="mute small">${esc(r.act)}</span></div>`).join('')}</div>
+ <h2>One row per participant</h2><p class="small mute">Ease is the Single Ease Question (1–7). UMUX-Lite is a two-item usability score from 0 to 100.</p><div class="scroll"><table><thead><tr>${COLS.map(c=>`<th>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>
+ ${rows.map(r=>`<tr>${COLS.map(c=>{const v=c[0] in r?r[c[0]]:r.m[c[0]];return `<td class="${c[2]?'n':''}">${esc(fmt(v))}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+ <h2>Recordings and everything each participant did</h2>
+ ${rows.map((r,i)=>`<details class="run"><summary>${esc(r.pid)}, ${esc(r.role)}, ${esc(r.date)}, ${esc(r.status)}${r.rec==='Yes'?', recorded':''}</summary>
+  ${r.rec==='Yes'?`<div class="btns" style="margin:10px 0"><button class="go sm" data-rp="${i}">Watch the recording</button></div>`:'<p class="small mute" style="margin:10px 0">No page recording: this participant did not agree to one.</p>'}
+  <div data-host="${i}" style="display:flex;flex-direction:column;gap:10px"></div>
+  ${r.m.fWhy?`<p><b>F reason:</b> “${esc(r.m.fWhy)}”</p>`:''}
+  <pre>${esc(JSON.stringify({answers:r.s.answers,screens:r.s.screens},null,1))}</pre>
+  <div class="btns"><button class="ghost" data-del="${i}">Delete this session</button><span class="small mute" id="dm${i}"></span></div></details>`).join('')}`;
+ box.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rp;watch(rows[i],box.querySelector(`[data-host="${i}"]`))});
+ box.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.del,r=rows[i],m=$('dm'+i);
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Delete for good';m.textContent='This moves the answers and recording to the bin in your Google Drive. Click again to delete.';return}
+  const j=await api({type:'admin_delete',key:getKey(),pid:r.pid},1);m.textContent=j.ok?'Deleted.':'Could not delete.';if(j.ok)load()})}
+async function load(){const rs=$('rs');if(!rs)return;
+ try{const j=await (await fetch(API+'?a=list&key='+encodeURIComponent(getKey()))).json();
+  if(!j.ok){rs.textContent=j.error==='denied'?'This results link is not valid. Open the full results link Amin was given.':'Could not load results.';return}
+  rs.innerHTML=`Updated ${new Date().toLocaleTimeString()}. Checks for new sessions every minute. Raw data: <a class="link" href="${esc(j.sheet)}" target="_blank" rel="noopener">the results sheet in Google Drive</a>.`;
+  const next=flatten(j.sessions||[]);if(JSON.stringify(next.map(x=>x.s))!==JSON.stringify(rows.map(x=>x.s))){rows=next;drawResults()}}
+ catch(e){rs.textContent='Could not reach the results store. Check your connection and reload.'}}
+function results(){view='results';setStep('Results');stopBtn.hidden=true;
+ const m=location.hash.match(/^#results=(.+)$/);if(m){localStorage.setItem(KEYNAME,decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+'#results')}
+ if(!getKey()){main.innerHTML=`<div class="col"><h1>Results</h1><p>Only the person running the study can see results. Open the full results link to sign in on this browser.</p><a class="link" href="#">Go to the study</a></div>`;return}
+ main.innerHTML=`<div class="wide"><div class="btns" style="justify-content:space-between"><h1>Results</h1><div class="btns"><button class="ghost" id="cj">Copy all as JSON</button><button class="ghost" id="cc">Copy as CSV</button><span class="small mute" id="cm"></span></div></div>
+ <p class="mute small" id="rs">Loading…</p><div id="res" style="display:flex;flex-direction:column;gap:18px"></div>
+ <div class="box"><h2>Add a result someone sent you</h2><p class="small mute">If a participant's page couldn't save, they were asked to send a block of text starting with ORBIT-RESULT. Paste it here.</p>
+ <textarea class="field code" id="imp" placeholder="ORBIT-RESULT:{…}"></textarea><div class="btns"><button class="go" id="impb">Add to results</button><span class="small mute" id="impm"></span></div></div></div>`;
+ $('cj').onclick=()=>copy(JSON.stringify(rows.map(r=>r.s),null,1),$('cm'));
+ $('cc').onclick=()=>copy(csv(),$('cm'));
+ $('impb').onclick=async()=>{const m=$('impm');let o;try{o=JSON.parse($('imp').value.trim().replace(/^ORBIT-RESULT:/,''))}catch(e){}
+  if(!o||!/^[A-Z0-9]{6}$/.test(o.pid||'')||!ROLES[o.role]||!o.tok){m.textContent='That doesn\'t look like a complete result.';return}
+  const j=await api({type:'import',key:getKey(),s:o},1);m.textContent=j.ok?'Added.':'Could not add it.';if(j.ok){$('imp').value='';load()}};
+ clearInterval(poll);load();poll=setInterval(load,60000)}
+
+/* ---------- routing ---------- */
+function route(){
+ if(location.hash.startsWith('#results')){results();return}
+ clearInterval(poll);if(player){try{player.$destroy()}catch(e){}player=null}
+ if(!S||view==='results')go('consent')}
+window.addEventListener('hashchange',route);
+route();
+}
+</script>
+</body>
+</html>
