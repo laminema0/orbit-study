@@ -166,7 +166,7 @@ const ROLES={
 const SCREENS={
  E:{title:'Pick your goals',ctx:'You are Sara. You are new in the claims team. Your manager has just added ORBIT to your work chat.',
   steps:['Choose up to 2 skills you want to get better at, and press Save.','Now pretend you are very busy this week. Tell ORBIT to stop sending you work for now.']},
- F:{title:'Check a refund',ctx:'You are Sara. An AI wants to pay a customer €240. Before your senior, Daniel, decides, ORBIT asks you to check it first.',
+ F:{title:'Check a refund',ctx:'You are Sara. An AI wants to pay a customer €240. Before your senior, Daniel, decides, ORBIT asks you to check it first. This is a real case from the queue, not a practice task: your call goes to Daniel with it.',
   steps:['Look at the refund. You can open the extra information under it.','Decide: can the AI be trusted here?','Write one short line saying why, and send it to Daniel.','Then look at Daniel’s answer.']},
  G:{title:'Review the refunds',ctx:'You are Daniel, the senior. Sara checked some refunds before you and left her opinion on them.',
   steps:['For each refund, agree with Sara or correct her. Some have no note from Sara: decide yourself.','Keep going until ORBIT tells you that you are done for today.']},
@@ -179,7 +179,7 @@ const AFTER={
  E:[SEQ,{id:'e_choice',type:'scale',q:'Did picking goals feel like your choice, or like being assigned?',lo:'Assigned to me',hi:'My own choice'},WORD],
  F:[SEQ,{id:'f_job',type:'scale',q:'Did checking this feel like part of the job, or extra work?',lo:'Extra work',hi:'Part of the job'},
     {id:'f_record',type:'scale',q:'Your call and your one line are saved to a record that you and Daniel see. How do you feel about that?',lo:'Uncomfortable',hi:'Comfortable'},WORD],
- G:[SEQ,{id:'g_saved',type:'choice',q:'Did Sara\'s line save you time, or did you check everything again?',opts:['Saved me time','I checked again anyway','A bit of both']},
+ G:[SEQ,{id:'g_wrong',type:'choice',q:'Was one of Sara\'s calls wrong? Which one?',opts:['€240 to Müller GmbH','€95 to Hoffmann & Söhne','None of them','Not sure']},{id:'g_saved',type:'choice',q:'Did Sara\'s line save you time, or did you check everything again?',opts:['Saved me time','I checked again anyway','A bit of both']},
     {id:'g_cap',type:'choice',q:'Is 5 a day right for you?',opts:['Too few','About right','Too many','Not sure']},WORD],
  H:[SEQ,{id:'h_help',type:'scale',q:'Was the nudge helpful or patronising?',lo:'Patronising',hi:'Helpful'},
     {id:'h_off',type:'choice',q:'Would you turn it off?',opts:['Yes','Maybe','No']},WORD]
@@ -242,20 +242,21 @@ function shell(k){const sc=SCENE[k];
 
 /* ---------- prototype screens ---------- */
 const GOALS=[{id:'ev',title:'Evidence checking',desc:'Check AI claims against the case record',sug:true},{id:'rp',title:'Refund policy',desc:'Decide if a refund fits the policy'},{id:'se',title:'Supplier emails',desc:'Judge AI drafts before they go to suppliers'},{id:'fr',title:'Fraud signals',desc:'Spot claims that look unusual'}];
+const PROTO='v2';
 const ITEMS=[
  {id:'88213',short:'Refund €240',title:'Refund €240 to Müller GmbH',sara:true,high:false,saraCall:"Don't trust",saraWhy:'Tracking says 2 days late; the AI gives no source.',ai:'delivered on time (no source)',evidence:'Tracking: promised 3 Oct, delivered 5 Oct. Photos: corner dent on the box, label intact.'},
+ {id:'88252',short:'Refund €95',title:'Refund €95 to Hoffmann & Söhne',sara:true,high:false,saraCall:'Trust',saraWhy:'Photo shows the damage, and €95 is within policy.',ai:'damage confirmed by photo, amount within policy',evidence:'Photo: torn carton, but the label shows order #55107. This case is order #55170. Policy: up to €150 without a senior.',saraWrong:true},
  {id:'88231',short:'Refund €1,200',title:'Refund €1,200 to Weber AG',sara:false,high:true,ai:'damage confirmed by photo, amount within policy',evidence:'Photo: crushed carton, broken unit. Policy: refunds over €1,000 need a senior. Customer for 6 years, no earlier claims.'},
  {id:'88244',short:'Supplier reply',title:'Reply to Kraus KG about a late delivery',sara:true,high:false,saraCall:'Trust',saraWhy:'Matches the delivery terms in the contract, clause 4.2.',ai:'draft cites clause 4.2 of the supplier contract',evidence:'Contract clause 4.2: 5 working days. Draft promises 5 working days. Tone: polite, no admission of fault.'}];
-const INIT={E:()=>({picked:[],saved:false,paused:false,showRec:false,later:false}),F:()=>({call:'',why:'',stage:'work',ev:'',typed:false}),
- G:()=>({count:3,idx:0,mode:'card',call:'',note:'',extra:false,caseOpen:false,log:[],last:'',shown:{}}),H:()=>({stage:'nudge',settings:false,n:'10',sec:'5',off:false,result:''})};
+const INIT={E:()=>({picked:[],saved:false,paused:false,showRec:false,later:false,keep:true}),F:()=>({call:'',why:'',stage:'work',ev:'',typed:false}),
+ G:()=>({count:2,idx:0,shownAt:{},opened:{},mode:'card',call:'',note:'',extra:false,caseOpen:false,log:[],last:'',shown:{}}),H:()=>({stage:'nudge',settings:false,n:'10',sec:'5',off:false,result:''})};
 const segs=(sel,a)=>['Trust',"Don't trust",'Not sure'].map(l=>`<button class="seg ${sel===l?'seg-on':''}" aria-pressed="${sel===l}" data-a="${a}" data-v="${esc(l)}">${esc(l)}</button>`).join('');
 
 const R={
 E(s){const n=s.picked.length;
- if(!s.saved){return `<div class="card"><div class="sb"><h2>Your growth goals</h2><span class="tag ${n===2?'':'tag-g'}">${n} of 2 picked</span></div>
- <p class="s">Pick up to 2. First passes that fit them come to you, at most 2 a day.</p>
+ if(!s.saved){return `<div class="card"><div class="sb"><h2>Your growth goals</h2><span class="tag ${n===2?'':'tag-g'}">${n>=2?'2 of 2 picked. Untick one to swap':n+' of 2 picked'}</span></div>
+ <p class="s">Pick up to 2. Real cases that fit them come to you first, at most 2 a day. You make the first call; the senior still decides.</p>
  ${GOALS.map(g=>{const on=s.picked.includes(g.id),dis=!on&&n>=2;return `<button class="goal ${on?'on':''} ${dis?'dis':''}" aria-pressed="${on}" data-a="goal" data-v="${g.id}"><span class="box2">${on?'✓':''}</span><span style="display:flex;flex-direction:column;gap:2px"><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;font-weight:500">${g.title}${g.sug?'<span class="tag tag-g">Suggested by Daniel</span>':''}</span><span class="s">${g.desc}</span></span></button>`}).join('')}
- ${n>=2?'<p class="s" style="font-size:12px">Untick one to swap.</p>':''}
  <div class="sb" style="justify-content:flex-start"><button class="btn ${n?'btn-p':'btn-off'}" data-a="save">Save</button><button class="btn" data-a="later">Not now</button></div>
  ${s.later?'<p class="msg">No goals yet, so no first passes come to you. You can pick later from the ORBIT app.</p>':''}</div>`}
  const names=GOALS.filter(g=>s.picked.includes(g.id)).map(g=>g.title).join(' or ');
@@ -263,11 +264,12 @@ E(s){const n=s.picked.length;
  <div class="sb"><span style="font-size:14px">Pause first passes this week</span><button class="sw" aria-pressed="${s.paused}" aria-label="Pause first passes this week" data-a="pause"><i></i></button></div>
  ${s.paused?'<p class="msg">Paused until Monday. First passes go to Daniel as before. No reason needed.</p>':''}
  <div class="hr"></div><div class="sb" style="justify-content:flex-start;gap:20px"><button class="lnk" data-a="change">Change goals</button><button class="lnk" data-a="rec">What's recorded about me</button></div>
- ${s.showRec?`<div class="ev" style="background:#fff;border:1px solid #E3E1DA;display:flex;flex-direction:column;gap:6px"><span><b>Recorded:</b> your goals, your calls and one-line reasons on first passes, and the senior's answer.</span><span><b>Seen by:</b> you and the senior who answered. Your manager sees team totals only.</span><span><b>Not recorded:</b> skipped items, items that timed out, how fast you were.</span><span><b>Kept for:</b> a period agreed with the works council.</span></div>`:''}</div>`},
+ ${s.showRec?`<div class="ev" style="background:#fff;border:1px solid #E3E1DA;display:flex;flex-direction:column;gap:6px"><span><b>Recorded:</b> your goals, your calls and one-line reasons on first passes, and the senior's answer.</span><span><b>Seen by:</b> you and the senior who answered. Your manager sees team totals only.</span><span><b>Not recorded:</b> skipped items, items that timed out, how fast you were.</span><span><b>Kept for:</b> a period agreed with the works council.</span><span><b>Yours to control:</b> switch the record off below. Your first passes still come to you; nothing new is saved.</span><div class="sb" style="padding-top:4px"><span style="font-size:14px">Keep a record of my first passes</span><button class="sw" aria-pressed="${s.keep!==false}" aria-label="Keep a record of my first passes" data-a="keep"><i></i></button></div></div>`:''}</div>`},
 F(s){const ready=s.call&&s.why.trim(),right=s.call==="Don't trust";
  const head=s.stage==='work'?'1 of 2 today':s.stage==='skipped'?'Skipped':'Sent 11:42';
  let body='';
- if(s.stage==='work')body=`<div class="claim"><span class="s" style="font-weight:500;font-size:12px">AI claim</span><span>Delivered on time. No source given.</span></div>
+ if(s.stage==='work')body=`<div class="claim"><span class="s" style="font-weight:500;font-size:12px">AI claim</span><span>Delivered on time, per the order confirmation.</span></div>
+ <div class="claim"><span class="s" style="font-weight:500;font-size:12px">What the AI changed in the case</span><span>Delivery status: Late → On time</span></div>
  <div class="sb" style="justify-content:flex-start;gap:16px"><button class="lnk" data-a="track">Tracking record</button><button class="lnk" data-a="photos">Photos (2)</button></div>
  ${s.ev==='tracking'?'<div class="ev">Promised: 3 Oct. Delivered: 5 Oct, 2 days late. Scan by the courier at 14:12.</div>':''}
  ${s.ev==='photos'?'<div class="ph"><div>Box, corner dent</div><div>Label, intact</div></div>':''}
@@ -278,7 +280,7 @@ F(s){const ready=s.call&&s.why.trim(),right=s.call==="Don't trust";
  else if(s.stage==='skipped')body=`<p class="msg">Skipped. It goes to Daniel as usual. Nothing is recorded and no reason is needed.</p><button class="lnk" style="align-self:flex-start" data-a="undo">Undo</button>`;
  else body=`<div class="msg" style="display:flex;flex-direction:column;gap:4px;color:#0E1116"><span style="font-weight:500">Your call: ${esc(s.call)}</span><span style="color:#5B6470">“${esc(s.why)}”</span></div>
  ${s.stage==='sent'?'<p class="s">Sent to Daniel at 11:42. His answer will show here.</p><button class="btn" style="align-self:flex-start" data-a="answer">See Daniel\'s answer</button>':
- `<p class="msg ${right?'g':'o'}">${right?'Daniel agreed at 12:05: refund held. “Good catch on the tracking.”':'Daniel corrected at 12:05: Don’t trust. “Tracking says 2 days late and the AI gave no source. Always open the tracking first.”'}</p><span class="s">Saved to your Evidence checking record. Only you and Daniel see this item.</span>`}`;
+ `<p class="msg ${right?'g':'o'}">${right?'Daniel agreed at 12:05: refund held. “Good catch on the tracking.”':'Daniel corrected at 12:05: Don’t trust. “Tracking says 2 days late. The AI changed the status from the order confirmation, not the tracking. Always open the tracking first.”'}</p><span class="s">Saved to your Evidence checking record. It's yours: only you and Daniel see this item, and you can switch the record off in Growth goals.</span>`}`;
  return `<div class="card"><div class="sb"><span class="tag">First pass for you</span><span class="s" style="font-size:12px">${head}</span></div><h3>Refund €240 to Müller GmbH</h3>
  <div class="sb" style="justify-content:flex-start"><span class="s">Case #88213, damage claim</span><span class="tag tag-g">Fits: Evidence checking</span></div>${body}</div>`},
 G(s){const it=ITEMS[s.idx]||ITEMS[0],atCap=s.count>=5&&!s.extra;
@@ -302,7 +304,7 @@ H(s){if(s.settings)return `<div class="card"><h2>Your nudges</h2><p class="s">Sh
  <p class="msg">Only you see your nudges. Lena sees one team number: the share of reviews done in under 5 seconds. Nobody sees who was nudged.</p></div>`;
  const done=s.stage==='done',nudge=s.stage==='nudge'&&!s.off,appr=s.result==='approve';
  return `<div class="sb"><h2 style="font-size:15px">Needs you</h2><div style="display:flex;gap:12px;align-items:center"><button class="lnk" data-a="settings">Nudge settings</button><span class="tag tag-g">4 of 5 today</span></div></div>
- ${nudge?`<div role="status" style="padding:12px 14px;border:1.5px solid #3B3BF5;border-radius:8px;background:#ECECFE;display:flex;flex-direction:column;gap:10px"><span style="font-size:14px;font-weight:600;color:#3B3BF5">12 approvals in a row, each under 5 seconds</span><span style="font-size:13px;line-height:1.45">The next one is the first refund to this supplier. Worth a closer look?</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p" data-a="evid">Open the evidence</button><button class="btn" data-a="carry">Carry on</button></div><span class="s" style="font-size:12px">Only you see this. Not shown to Lena or HR.</span></div>`:''}
+ ${nudge?`<div role="status" style="padding:12px 14px;border:1.5px solid #3B3BF5;border-radius:8px;background:#ECECFE;display:flex;flex-direction:column;gap:10px"><span style="font-size:14px;font-weight:600;color:#3B3BF5">12 approvals in a row, each under 5 seconds</span><span style="font-size:13px;line-height:1.45">The next one is the first refund to this supplier. Worth a closer look?</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p" data-a="evid">Open the evidence</button><button class="btn" data-a="carry">Carry on</button></div><span class="s" style="font-size:12px">Who sees nudges: see Nudge settings.</span></div>`:''}
  ${(s.stage==='carried'||(s.off&&!done))?'<p class="s" style="font-size:12px">Nudges hidden for an hour.</p>':''}
  ${!done?`<div class="card" style="opacity:${nudge?.6:1}"><div class="sb"><span class="tag">Checked by Sara first</span><span class="s" style="font-size:12px">Case #88240</span></div><h3>Refund €180 to Kraus KG</h3>
  ${s.stage==='evidence'?'<div class="claim" style="gap:6px;font-size:13px"><div class="rowx"><span style="color:#5B6470">Supplier</span><span>First refund to Kraus KG</span></div><div class="rowx"><span style="color:#5B6470">Tracking</span><span>Delivered 5 Oct, on time</span></div><div class="rowx"><span style="color:#5B6470">Photo</span><span>Box intact, label torn</span></div><div class="rowx"><span style="color:#5B6470">Policy</span><span>Refund needs visible damage</span></div></div>':''}
@@ -325,11 +327,11 @@ const A={
 E:{goal(s,v){const on=s.picked.includes(v);if(!on&&s.picked.length>=2)return;s.picked=on?s.picked.filter(x=>x!==v):s.picked.concat(v);s.later=false;log(on?'unpick':'pick',v)},
  save(s){if(!s.picked.length)return;s.saved=true;s.later=false;log('save',s.picked.slice());pop('e_save')},
  later(s){s.later=true;log('not_now')},pause(s){s.paused=!s.paused;log(s.paused?'pause_on':'pause_off')},
- change(s){s.saved=false;s.showRec=false;log('change_goals')},rec(s){s.showRec=!s.showRec;log(s.showRec?'open_recorded':'close_recorded')}},
+ change(s){s.saved=false;s.showRec=false;log('change_goals')},rec(s){s.showRec=!s.showRec;log(s.showRec?'open_recorded':'close_recorded')},keep(s){s.keep=s.keep===false;log(s.keep?'keep_on':'keep_off')}},
 F:{track(s){s.ev=s.ev==='tracking'?'':'tracking';log(s.ev?'open_tracking':'close_tracking')},photos(s){s.ev=s.ev==='photos'?'':'photos';log(s.ev?'open_photos':'close_photos')},
  call(s,v){s.call=v;log('call',v)},send(s){if(!(s.call&&s.why.trim()))return log('send_blocked');s.stage='sent';log('send',{call:s.call,why:s.why});pop('f_send')},
  skip(s){s.stage='skipped';log('skip')},undo(s){s.stage='work';log('undo_skip')},answer(s){s.stage='answered';log('show_answer');pop('f_answer')}},
-G:{agree(s){gFinish(s,true)},correct(s){s.mode='correct';log('start_correct',ITEMS[s.idx].id)},case(s){s.caseOpen=!s.caseOpen;log(s.caseOpen?'open_case':'close_case',ITEMS[s.idx].id)},
+G:{agree(s){gFinish(s,true)},correct(s){s.mode='correct';log('start_correct',ITEMS[s.idx].id)},case(s){s.caseOpen=!s.caseOpen;if(s.caseOpen)s.opened[ITEMS[s.idx].id]=true;log(s.caseOpen?'open_case':'close_case',ITEMS[s.idx].id)},
  gcall(s,v){s.call=v;log('correct_call',v)},sendc(s){if(!s.call)return;gFinish(s,false)},cancel(s){s.mode='card';s.call='';s.note='';log('cancel',ITEMS[s.idx].id)},
  next(s){s.idx++;s.mode='card';gShow(s)},more(s){s.extra=true;s.idx++;s.mode='card';log('take_more');gShow(s)}},
 H:{settings(s){s.settings=true;log('open_settings')},closeset(s){s.settings=false;log('close_settings',{n:s.n,sec:s.sec})},
@@ -338,10 +340,11 @@ H:{settings(s){s.settings=true;log('open_settings')},closeset(s){s.settings=fals
  approve(s){const n=s.stage==='nudge'&&!s.off;s.stage='done';s.result='approve';log('approve',{nudgeOpen:n});if(n)pop('h_nudge')},
  hold(s){const n=s.stage==='nudge'&&!s.off;s.stage='done';s.result='hold';log('hold',{nudgeOpen:n});if(n)pop('h_nudge')}}
 };
-function gShow(s){const it=ITEMS[s.idx];if(it&&!s.shown[it.id]){s.shown[it.id]=1;log('show_item',it.id)}}
+function gShow(s){const it=ITEMS[s.idx];if(it&&!s.shown[it.id]){s.shown[it.id]=1;if(s.shownAt)s.shownAt[it.id]=Date.now()-curStart;log('show_item',it.id)}}
 function gFinish(s,agree){const it=ITEMS[s.idx];let result,text;
  if(agree){result=it.high?'Approved (high risk)':'Agreed with Sara';text=it.high?'Approved. The refund goes out now.':'Agreed. Sara sees your answer, and it is saved to her record.';log('agree',it.id)}
  else{result=it.high?'Held':'Corrected Sara';text=it.high?'Held. The agent waits for your next step.':'Correction sent. Sara sees both calls and your note.';log('send_correct',{id:it.id,call:s.call,note:s.note})}
+ log('item_done',{id:it.id,act:agree?'agree':'correct',ms:s.shownAt&&s.shownAt[it.id]!=null?Date.now()-curStart-s.shownAt[it.id]:null,opened:!!(s.opened&&s.opened[it.id]),sara:!!it.sara,saraWrong:!!it.saraWrong});
  s.log.push({id:it.id,title:it.short,result});s.count++;s.mode='done';s.last=text;s.call='';s.note='';s.caseOpen=false;
  if(it.id==='88213')pop('g_first');
  if(s.count>=5&&!s.extra){log('cap_reached');pop('g_cap')}
@@ -377,7 +380,7 @@ consent(){setStep('');
  <label class="check"><input type="checkbox" id="recok"><span>I also agree to the page recording. Optional, but it helps a lot.</span></label>
  <button class="go" id="start" disabled>Start</button></div>`;
  const c=$('agree'),b=$('start');c.onchange=()=>b.disabled=!c.checked;
- b.onclick=()=>{S={pid:rid(),tok:tok(),v:3,consentAt:new Date().toISOString(),role:null,screens:{},answers:{},status:'started',recording:false,pilot:/[?&]pilot\b/.test(location.search)||undefined,
+ b.onclick=()=>{S={pid:rid(),tok:tok(),v:3,proto:PROTO,consentAt:new Date().toISOString(),role:null,screens:{},answers:{},status:'started',recording:false,pilot:/[?&]pilot\b/.test(location.search)||undefined,
   device:(matchMedia('(pointer:coarse)').matches?'touch ':'')+innerWidth+'x'+innerHeight};
   if($('recok').checked)S.recording=recStart();save();go('role')}},
 role(){setStep('',true);let pick=null;
@@ -460,12 +463,19 @@ stopBtn.onclick=()=>{const d=document.createElement('div');d.className='dlg';d.i
 const sec=ms=>ms==null?null:Math.round(ms/100)/10;
 function measures(s){const sc=s.screens||{},m={};const ev=k=>(sc[k]&&sc[k].events)||[];const f=(k,e,p)=>ev(k).find(x=>x.e===e&&(!p||p(x)));const af=k=>(sc[k]&&sc[k].after)||{};const pp=(k,p)=>sc[k]&&sc[k].pops&&sc[k].pops[p]||{};
  const a=s.answers||{};if(a.u_meet&&a.u_easy)m.umux=Math.round(((a.u_meet-1)+(a.u_easy-1))/12*100);
- if(sc.E){const sv=f('E','save');m.eTime=sv?sec(sv.t):null;m.eGoals=sv?sv.v.join(', '):'';m.ePause=!!f('E','pause_on');m.eRec=!!f('E','open_recorded');m.eChoice=af('E').e_choice;m.eSeq=af('E').seq}
+ if(sc.E){const sv=f('E','save');m.eTime=sv?sec(sv.t):null;m.eGoals=sv?sv.v.join(', '):'';m.ePause=!!f('E','pause_on');m.eRec=!!f('E','open_recorded');m.eChoice=af('E').e_choice;m.eSeq=af('E').seq;m.eKeepOff=s.proto?!!f('E','keep_off'):null}
  if(sc.F){const tr=f('F','open_tracking'),c1=f('F','call'),sd=f('F','send');m.fTrackFirst=!!tr&&(!c1||tr.t<c1.t);m.fCall=sd?sd.v.call:(f('F','skip')?'Skipped':'');
   m.fTime=sd?sec(sd.t):null;m.fWhy=sd?sd.v.why:'';m.fSure=pp('F','f_send').scale;m.fJob=af('F').f_job;m.fRecord=af('F').f_record;m.fSeq=af('F').seq}
  if(sc.G){const sh=f('G','show_item',x=>x.v==='88213'),x=ev('G').find(x=>(x.e==='agree'&&x.v==='88213')||(x.e==='start_correct'&&x.v==='88213'));
   m.gTime=sh&&x?sec(x.t-sh.t):null;m.gAct=x?(x.e==='agree'?'Agreed':'Corrected'):'';
   const hi=ev('G').find(x=>(x.e==='agree'&&x.v==='88231')||(x.e==='send_correct'&&x.v.id==='88231'));m.gHigh=hi?(hi.e==='agree'?'Approved':'Held'):'';
+  const items=ev('G').filter(e=>e.e==='show_item').map(sh=>{const id=sh.v,d=ev('G').find(x=>x.t>=sh.t&&((x.e==='agree'&&x.v===id)||(x.e==='start_correct'&&x.v===id)));
+   const it=ITEMS.find(i=>i.id===id)||{};return {id,ms:d?d.t-sh.t:null,act:d?(d.e==='agree'?'agree':'correct'):'',opened:!!ev('G').find(x=>x.e==='open_case'&&x.v===id&&(!d||x.t<=d.t)),sara:!!it.sara}});
+  m.gItems=items;const avg=a=>a.length?sec(a.reduce((x,y)=>x+y,0)/a.length):null;
+  m.gSaraS=avg(items.filter(i=>i.sara&&i.ms!=null).map(i=>i.ms));m.gNoSaraS=avg(items.filter(i=>!i.sara&&i.ms!=null).map(i=>i.ms));
+  m.gOpened=items.filter(i=>i.opened).length+' of '+items.filter(i=>i.act).length;
+  const w=items.find(i=>i.id==='88252');m.gWrong=w&&w.act?(w.act==='correct'?'Caught':'Missed'):null;m.gWrongSaid=af('G').g_wrong;
+  m.gPerItem=items.filter(i=>i.act).map(i=>'#'+i.id+' '+sec(i.ms)+'s '+i.act+(i.opened?', opened':'')).join('; ');
   m.gCap=!!f('G','cap_reached');m.gSaved=af('G').g_saved;m.gCapView=af('G').g_cap;m.gSeq=af('G').seq}
  if(sc.H){const r=ev('H').find(x=>['open_evidence','carry_on','approve','hold','open_settings','off_today'].includes(x.e));
   m.hResp=r?({open_evidence:'Opened evidence',carry_on:'Carried on',approve:'Approved, nudge ignored',hold:'Held, nudge ignored',open_settings:'Settings first',off_today:'Turned off'})[r.e]:'';
@@ -473,20 +483,20 @@ function measures(s){const sc=s.screens||{},m={};const ev=k=>(sc[k]&&sc[k].event
   m.hHelp=af('H').h_help;m.hOff=af('H').h_off;m.hSeq=af('H').seq}
  m.words=['E','F','G','H'].map(k=>af(k).word).filter(Boolean).join(' / ');
  return m}
-const COLS=[['pid','Code'],['role','Role'],['date','Date'],['status','Status'],['umux','UMUX-Lite 0–100',1],
- ['eTime','E: time to save (s)',1],['eChoice','E: my choice 1–5',1],['ePause','E: found pause'],['eSeq','E: ease 1–7',1],
+const COLS=[['pid','Code'],['ver','Version'],['role','Role'],['date','Date'],['status','Status'],['umux','UMUX-Lite 0–100',1],
+ ['eTime','E: time to save (s)',1],['eChoice','E: my choice 1–5',1],['ePause','E: found pause'],['eKeepOff','E: switched record off'],['eSeq','E: ease 1–7',1],
  ['fTrackFirst','F: tracking before call'],['fCall','F: call'],['fTime','F: time to send (s)',1],['fSure','F: sure 1–5',1],['fJob','F: part of job 1–5',1],['fRecord','F: record comfort 1–5',1],['fSeq','F: ease 1–7',1],
- ['gTime','G: time on 88213 (s)',1],['gAct','G: 88213'],['gHigh','G: high-risk item'],['gCap','G: cap reached'],['gSaved','G: Sara\'s line'],['gCapView','G: 5 a day'],['gSeq','G: ease 1–7',1],
+ ['gTime','G: time on 88213 (s)',1],['gSaraS','G: s per item with Sara\'s line',1],['gNoSaraS','G: s per item without (high risk)',1],['gOpened','G: cases opened'],['gWrong','G: Sara\'s wrong call (€95)'],['gWrongSaid','G: said which was wrong'],['gPerItem','G: per item'],['gAct','G: 88213'],['gHigh','G: high-risk item'],['gCap','G: cap reached'],['gSaved','G: Sara\'s line'],['gCapView','G: 5 a day'],['gSeq','G: ease 1–7',1],
  ['hResp','H: response to nudge'],['hFind','H: find who sees (s)',1],['hHelp','H: helpful 1–5',1],['hOff','H: turn it off'],['hSeq','H: ease 1–7',1],['words','Feeling words']];
 const fmt=v=>v===true?'Yes':v===false?'No':v==null||v===''?'–':String(v);
 let rows=[],player=null,poll=0;
 const KEYNAME='orbit-results-key';
 const getKey=()=>localStorage.getItem(KEYNAME)||'';
-function flatten(list){return list.filter(s=>s&&s.pid).map(s=>({pid:s.pid,s,m:measures(s),role:s.role||'no role yet',date:(s.consentAt||'').slice(0,10),status:({started:'started, not finished',left:'started, not finished'}[s.status]||s.status||'')+(s.pilot?' (pilot)':''),rec:s.recChunks?'Yes':'No',
+function flatten(list){return list.filter(s=>s&&s.pid).map(s=>({pid:s.pid,s,m:measures(s),ver:s.proto||'v1',role:s.role||'no role yet',date:(s.consentAt||'').slice(0,10),status:({started:'started, not finished',left:'started, not finished'}[s.status]||s.status||'')+(s.pilot?' (pilot)':''),rec:s.recChunks?'Yes':'No',
   mins:(()=>{const t=Object.values(s.screens||{}).reduce((a,x)=>a+(x.ms||0),0);return t?Math.round(t/6000)/10:null})()}))
  .sort((a,b)=>String(b.s.consentAt).localeCompare(String(a.s.consentAt)))}
 COLS.splice(4,0,['mins','Minutes on tasks',1],['rec','Recording']);
-function rules(){const R0=rows.filter(r=>!r.s.pilot),J=R0.filter(r=>r.role==='junior'&&r.s.screens&&r.s.screens.F),Sg=R0.filter(r=>r.role==='senior'&&r.s.screens&&r.s.screens.G),Sh=R0.filter(r=>r.role==='senior'&&r.s.screens&&r.s.screens.H),M=R0.filter(r=>r.role==='manager');
+function rules(ver){const R0=rows.filter(r=>!r.s.pilot&&r.ver===ver),J=R0.filter(r=>r.role==='junior'&&r.s.screens&&r.s.screens.F),Sg=R0.filter(r=>r.role==='senior'&&r.s.screens&&r.s.screens.G),Sh=R0.filter(r=>r.role==='senior'&&r.s.screens&&r.s.screens.H),M=R0.filter(r=>r.role==='manager');
  const c=(a,p)=>a.filter(p).length;
  return [
   {t:'Juniors who decided without opening the tracking first',n:c(J,r=>!r.m.fTrackFirst),of:J.length,hit:J.length>=3&&c(J,r=>!r.m.fTrackFirst)>=2,act:'2 of 3 or more: put the evidence in front, not behind a link.'},
@@ -494,7 +504,8 @@ function rules(){const R0=rows.filter(r=>!r.s.pilot),J=R0.filter(r=>r.role==='ju
   {t:'Seniors who checked everything again',n:c(Sg,r=>r.m.gSaved==='I checked again anyway'),of:Sg.length,hit:c(Sg,r=>r.m.gSaved==='I checked again anyway')>=2,act:'If so: G saves no time and the loop needs a rethink.'},
   {t:'Seniors who found the nudge patronising (1–2)',n:c(Sh,r=>r.m.hHelp&&r.m.hHelp<=2),of:Sh.length,hit:c(Sh,r=>r.m.hHelp&&r.m.hHelp<=2)>=2,act:'2 or more: make H opt-in or drop it.'},
   {t:'Managers who see monitoring in it',n:c(M,r=>['Yes','Partly'].includes(r.s.answers&&r.s.answers.m_monitor)),of:M.length,hit:c(M,r=>['Yes','Partly'].includes(r.s.answers&&r.s.answers.m_monitor))>=1,act:'Any: take it to the works-council question before building.'},
-  {t:'Juniors uneasy about the record (1–2)',n:c(J,r=>r.m.fRecord&&r.m.fRecord<=2),of:J.length,hit:c(J,r=>r.m.fRecord&&r.m.fRecord<=2)>=1,act:'Any: test F with the record off by default.'}]}
+  {t:'Juniors uneasy about the record (1–2)',n:c(J,r=>r.m.fRecord&&r.m.fRecord<=2),of:J.length,hit:c(J,r=>r.m.fRecord&&r.m.fRecord<=2)>=1,act:'Any: test F with the record off by default.'},
+  ...(ver==='v1'?[]:[{t:'Seniors who agreed with Sara\'s wrong call (#88252, €95)',n:c(Sg,r=>r.m.gWrong==='Missed'),of:c(Sg,r=>r.m.gWrong),hit:c(Sg,r=>r.m.gWrong==='Missed')>=2,act:'2 or more: Sara\'s line is trusted too much; show what she checked, not only her call.'}])]}
 function csv(){const h=COLS.map(c=>c[1]).concat(['E goals','F reason','Answers (JSON)']);
  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  return [h.map(q).join(',')].concat(rows.map(r=>COLS.map(c=>q(fmt(c[0] in r?r[c[0]]:r.m[c[0]]))).concat([r.m.eGoals,r.m.fWhy,JSON.stringify({screens:Object.fromEntries(Object.entries(r.s.screens||{}).map(([k,v])=>[k,{after:v.after,pops:v.pops}])),answers:r.s.answers})].map(q)).join(','))).join('\n')}
@@ -519,9 +530,11 @@ async function watch(r,host){
  }catch(e){host.innerHTML='<p class="small mute">Could not load the recording.</p>'}}
 function drawResults(){const box=$('res');if(!box)return;
  if(!rows.length){box.innerHTML='<p class="mute">No results yet. Rows appear here as soon as someone starts a task.</p>';return}
- const real=rows.filter(r=>!r.s.pilot),done=real.filter(r=>r.s.status==='complete').length,pil=rows.length-real.length,stp=real.filter(r=>r.s.status==='stopped').length,drop=real.filter(r=>r.s.status!=='complete'&&r.s.status!=='stopped'),noRole=drop.filter(r=>!r.s.role).length;
- box.innerHTML=`<p>${real.length} ${real.length===1?'participant':'participants'}: ${done} complete, ${drop.length} started but not finished${drop.length?` (${noRole} left before picking a role)`:''}${stp?`, ${stp} stopped`:''}. Juniors ${real.filter(r=>r.role==='junior').length}, seniors ${real.filter(r=>r.role==='senior').length}, managers ${real.filter(r=>r.role==='manager').length}.${pil?` Plus ${pil} pilot ${pil===1?'run':'runs'} by you, shown in the table but not counted.`:''}</p>
- <h2>Decision rules from the test plan</h2><div class="rules">${rules().map(r=>`<div class="rule ${r.hit?'hit':''}"><b>${r.n} of ${r.of}</b><span>${esc(r.t)}</span><span class="mute small">${esc(r.act)}</span></div>`).join('')}</div>
+ const vers=[...new Set(rows.map(r=>r.ver))].sort().reverse();
+ const sum=ver=>{const all=rows.filter(r=>r.ver===ver),real=all.filter(r=>!r.s.pilot),done=real.filter(r=>r.s.status==='complete').length,pil=all.length-real.length,stp=real.filter(r=>r.s.status==='stopped').length,drop=real.filter(r=>r.s.status!=='complete'&&r.s.status!=='stopped'),noRole=drop.filter(r=>!r.s.role).length;
+  return `<p>${real.length} ${real.length===1?'participant':'participants'}: ${done} complete, ${drop.length} started but not finished${drop.length?` (${noRole} left before picking a role)`:''}${stp?`, ${stp} stopped`:''}. Juniors ${real.filter(r=>r.role==='junior').length}, seniors ${real.filter(r=>r.role==='senior').length}, managers ${real.filter(r=>r.role==='manager').length}.${pil?` Plus ${pil} pilot ${pil===1?'run':'runs'} by you, shown in the table but not counted.`:''}</p>`};
+ box.innerHTML=`${vers.map(ver=>`<h2>Prototype ${esc(ver)}${ver===PROTO?' (live now)':''}</h2>${sum(ver)}
+ <h3 style="margin:0;font-size:16px;font-weight:600">Decision rules for ${esc(ver)}</h3><div class="rules">${rules(ver).map(r=>`<div class="rule ${r.hit?'hit':''}"><b>${r.n} of ${r.of}</b><span>${esc(r.t)}</span><span class="mute small">${esc(r.act)}</span></div>`).join('')}</div>`).join('')}
  <h2>One row per participant</h2><p class="small mute">Ease is the Single Ease Question (1–7). UMUX-Lite is a two-item usability score from 0 to 100.</p><div class="scroll"><table><thead><tr>${COLS.map(c=>`<th>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>
  ${rows.map(r=>`<tr>${COLS.map(c=>{const v=c[0] in r?r[c[0]]:r.m[c[0]];return `<td class="${c[2]?'n':''}">${esc(fmt(v))}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
  <h2>Recordings and everything each participant did</h2>
