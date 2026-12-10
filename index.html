@@ -211,7 +211,12 @@ function recFlush(beacon){if(!S||!recBuf.length)return;const body=JSON.stringify
  if(beacon&&navigator.sendBeacon){navigator.sendBeacon(API,new Blob([body],{type:'text/plain;charset=utf-8'}));return}
  recChain=recChain.then(()=>post(body,60000).catch(()=>post(body,60000)).catch(()=>{}))}
 function recEnd(){if(recStop){recStop();recStop=null}clearInterval(recTimer);recFlush()}
-addEventListener('pagehide',()=>{if(recStop)recFlush(true)});
+function leaveSave(){if(!S||view==='stopped'||view==='results')return;if(recStop)recFlush(true);
+ const c=clone(S);if(c.status==='started'){c.status='left';c.leftAt=new Date().toISOString()}
+ const body=JSON.stringify({type:'session',s:c});
+ try{if(!(navigator.sendBeacon&&navigator.sendBeacon(API,new Blob([body],{type:'text/plain;charset=utf-8'}))))fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,keepalive:body.length<60000}).catch(()=>{})}catch(e){}}
+addEventListener('pagehide',leaveSave);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')leaveSave()});
 async function deleteMine(){if(recStop){recStop();recStop=null;clearInterval(recTimer)}recBuf=[];await chain;await Promise.race([recChain,new Promise(r=>setTimeout(r,5000))]);if(S)await api({type:'delete',pid:S.pid,tok:S.tok})}
 
 /* ---------- the mock work chat around the prototype ---------- */
@@ -356,7 +361,8 @@ function setStep(t,stop){stepEl.textContent=t||'';stopBtn.hidden=!stop}
 function go(v,arg){view=v;window.scrollTo(0,0);V[v](arg)}
 const V={
 consent(){setStep('');
- main.innerHTML=`<div class="col"><h1>Try an early design and tell us what you think</h1>
+ const small=matchMedia('(pointer:coarse)').matches||innerWidth<700;
+ main.innerHTML=`<div class="col">${small?'<p class="note" style="background:var(--warnbg);color:var(--warn)">This works best on a computer. You can open the same link there, or carry on here.</p>':''}<h1>Try an early design and tell us what you think</h1>
  <p>ORBIT is an idea for a work tool. When an AI does work, like paying a refund, ORBIT helps people check it before it goes out.</p>
  <p>You will try a pretend version of it, with made-up cases, and answer a few short questions. It takes about 15 minutes. There are no right or wrong answers: we are testing the design, not you.</p>
  <div class="box"><h2>Before you start</h2><dl>
@@ -372,7 +378,7 @@ consent(){setStep('');
  const c=$('agree'),b=$('start');c.onchange=()=>b.disabled=!c.checked;
  b.onclick=()=>{S={pid:rid(),tok:tok(),v:3,consentAt:new Date().toISOString(),role:null,screens:{},answers:{},status:'started',recording:false,pilot:/[?&]pilot/.test(location.search)||undefined,
   device:(matchMedia('(pointer:coarse)').matches?'touch ':'')+innerWidth+'x'+innerHeight};
-  if($('recok').checked)S.recording=recStart();go('role')}},
+  if($('recok').checked)S.recording=recStart();save();go('role')}},
 role(){setStep('',true);let pick=null;
  main.innerHTML=`<div class="col"><h1>Which is closest to your work?</h1><p class="mute">This decides which tasks you get. Pick the closest; it doesn't need to fit exactly.</p>
  <div class="roles" role="group" aria-label="Your role">${Object.entries(ROLES).map(([k,r])=>`<button class="role" aria-pressed="false" data-r="${k}"><b>${r.label}</b><span>${r.desc}</span></button>`).join('')}</div>
@@ -475,7 +481,7 @@ const fmt=v=>v===true?'Yes':v===false?'No':v==null||v===''?'–':String(v);
 let rows=[],player=null,poll=0;
 const KEYNAME='orbit-results-key';
 const getKey=()=>localStorage.getItem(KEYNAME)||'';
-function flatten(list){return list.filter(s=>s&&s.pid).map(s=>({pid:s.pid,s,m:measures(s),role:s.role||'',date:(s.consentAt||'').slice(0,10),status:(s.status||'')+(s.pilot?' (pilot)':''),rec:s.recChunks?'Yes':'No',
+function flatten(list){return list.filter(s=>s&&s.pid).map(s=>({pid:s.pid,s,m:measures(s),role:s.role||'no role yet',date:(s.consentAt||'').slice(0,10),status:({started:'started, not finished',left:'started, not finished'}[s.status]||s.status||'')+(s.pilot?' (pilot)':''),rec:s.recChunks?'Yes':'No',
   mins:(()=>{const t=Object.values(s.screens||{}).reduce((a,x)=>a+(x.ms||0),0);return t?Math.round(t/6000)/10:null})()}))
  .sort((a,b)=>String(b.s.consentAt).localeCompare(String(a.s.consentAt)))}
 COLS.splice(4,0,['mins','Minutes on tasks',1],['rec','Recording']);
@@ -512,8 +518,8 @@ async function watch(r,host){
  }catch(e){host.innerHTML='<p class="small mute">Could not load the recording.</p>'}}
 function drawResults(){const box=$('res');if(!box)return;
  if(!rows.length){box.innerHTML='<p class="mute">No results yet. Rows appear here as soon as someone starts a task.</p>';return}
- const real=rows.filter(r=>!r.s.pilot),done=real.filter(r=>r.s.status==='complete').length,pil=rows.length-real.length;
- box.innerHTML=`<p>${real.length} ${real.length===1?'participant':'participants'}, ${done} complete. Juniors ${real.filter(r=>r.role==='junior').length}, seniors ${real.filter(r=>r.role==='senior').length}, managers ${real.filter(r=>r.role==='manager').length}.${pil?` Plus ${pil} pilot ${pil===1?'run':'runs'} by you, shown in the table but not counted.`:''}</p>
+ const real=rows.filter(r=>!r.s.pilot),done=real.filter(r=>r.s.status==='complete').length,pil=rows.length-real.length,stp=real.filter(r=>r.s.status==='stopped').length,drop=real.filter(r=>r.s.status!=='complete'&&r.s.status!=='stopped'),noRole=drop.filter(r=>!r.s.role).length;
+ box.innerHTML=`<p>${real.length} ${real.length===1?'participant':'participants'}: ${done} complete, ${drop.length} started but not finished${drop.length?` (${noRole} left before picking a role)`:''}${stp?`, ${stp} stopped`:''}. Juniors ${real.filter(r=>r.role==='junior').length}, seniors ${real.filter(r=>r.role==='senior').length}, managers ${real.filter(r=>r.role==='manager').length}.${pil?` Plus ${pil} pilot ${pil===1?'run':'runs'} by you, shown in the table but not counted.`:''}</p>
  <h2>Decision rules from the test plan</h2><div class="rules">${rules().map(r=>`<div class="rule ${r.hit?'hit':''}"><b>${r.n} of ${r.of}</b><span>${esc(r.t)}</span><span class="mute small">${esc(r.act)}</span></div>`).join('')}</div>
  <h2>One row per participant</h2><p class="small mute">Ease is the Single Ease Question (1–7). UMUX-Lite is a two-item usability score from 0 to 100.</p><div class="scroll"><table><thead><tr>${COLS.map(c=>`<th>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>
  ${rows.map(r=>`<tr>${COLS.map(c=>{const v=c[0] in r?r[c[0]]:r.m[c[0]];return `<td class="${c[2]?'n':''}">${esc(fmt(v))}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
