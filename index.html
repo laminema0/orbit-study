@@ -163,10 +163,14 @@ const ROLES={
  manager:{label:'Manager',desc:'You lead a team and decide which tools and rules it works with.',screens:['E','F','G','H']}
 };
 const SCREENS={
- E:{title:'Growth goals',ctx:'You are Sara, a junior claims analyst, 8 months in. Your team lead, Lena, has just added a tool called ORBIT to your work chat.',task:'Pick what you want to get better at. Then tell ORBIT you\'re too busy this week.'},
- F:{title:'A refund to check',ctx:'You are Sara. You picked Evidence checking as a growth goal. An AI refund agent wants to pay a customer and has paused to ask for approval.',task:'Decide whether the refund should go out, and send your answer to Daniel, your senior.'},
- G:{title:'Your review queue',ctx:'You are Daniel, a senior claims specialist. You have already handled 3 items today. Sara checked some of these first.',task:'Work through what needs you until ORBIT stops sending you items. If you disagree with Sara, correct her.'},
- H:{title:'A busy afternoon',ctx:'You are Daniel. It\'s a busy afternoon and you\'ve been approving routine refunds quickly.',task:'Deal with the next item however you like. Then find out who else sees ORBIT\'s nudges.'}
+ E:{title:'Pick your goals',ctx:'You are Sara. You are new in the claims team. Your manager has just added ORBIT to your work chat.',
+  steps:['Choose up to 2 skills you want to get better at, and press Save.','Now pretend you are very busy this week. Tell ORBIT to stop sending you work for now.']},
+ F:{title:'Check a refund',ctx:'You are Sara. An AI wants to pay a customer €240. Before your senior, Daniel, decides, ORBIT asks you to check it first.',
+  steps:['Look at the refund. You can open the extra information under it.','Decide: can the AI be trusted here?','Write one short line saying why, and send it to Daniel.','Then look at Daniel’s answer.']},
+ G:{title:'Review the refunds',ctx:'You are Daniel, the senior. Sara checked some refunds before you and left her opinion on them.',
+  steps:['For each refund, agree with Sara or correct her. Some have no note from Sara: decide yourself.','Keep going until ORBIT tells you that you are done for today.']},
+ H:{title:'A busy afternoon',ctx:'You are Daniel. You have been approving many refunds very quickly. ORBIT notices this and shows you a message.',
+  steps:['Respond to the message the way you really would.','Approve or hold the refund.','Then find out who else can see these messages from ORBIT.']}
 };
 const SEQ={id:'seq',type:'scale',n:7,q:'Overall, how easy or difficult was this task?',lo:'Very difficult',hi:'Very easy'};
 const WORD={id:'word',type:'line',q:'In a few words, how did it feel? (optional)'};
@@ -353,27 +357,30 @@ function go(v,arg){view=v;window.scrollTo(0,0);V[v](arg)}
 const V={
 consent(){setStep('');
  main.innerHTML=`<div class="col"><h1>Try an early design and tell us what you think</h1>
- <p>Thank you for helping with ORBIT, a design project about how people check work done by AI agents. You'll use a mock-up of a work chat with made-up refund cases, and answer a few short questions beside each task. It takes about 15 minutes. There are no right or wrong answers: we are testing the design, not you.</p>
+ <p>ORBIT is an idea for a work tool. When an AI does work, like paying a refund, ORBIT helps people check it before it goes out.</p>
+ <p>You will try a pretend version of it, with made-up cases, and answer a few short questions. It takes about 15 minutes. There are no right or wrong answers: we are testing the design, not you.</p>
  <div class="box"><h2>Before you start</h2><dl>
- <dt>What is saved</dt><dd>The role you pick, your answers, and a log of what you click in the mock-up, with timings.</dd>
- <dt>Page recording</dt><dd>Only if you tick the second box below: a recording of this study page, meaning what it showed, where your mouse moved, what you clicked and scrolled, and what you typed into it. Amin can replay it like a video of this page. It is not a video of your screen.</dd>
- <dt>What is not saved</dt><dd>Your name or email. No camera, no microphone, nothing from other tabs or apps.</dd>
- <dt>Anonymous</dt><dd>Everything is saved under a random code. The page never asks who you are. Amin invited a small group, so please don't type anything that names you or your employer.</dd>
- <dt>Who sees it</dt><dd>Amin, the designer running the study. He uses Claude, an AI assistant, to help sort and count the answers. Quotes may appear, unattributed, in his portfolio. The data is stored in Amin's own Google Drive.</dd>
- <dt>How long it's kept</dt><dd>Until the study ends, and deleted by 31 March 2027 at the latest.</dd>
- <dt>Stopping</dt><dd>You can stop at any time with Stop at the top of the page, and choose to delete what you've done so far. You don't need to give a reason.</dd>
- </dl></div>
+ <dt>What is saved</dt><dd>Your answers and what you click, under a random code. Not your name or email.</dd>
+ <dt>Recording</dt><dd>Only if you tick the second box: a replay of this page (your mouse, clicks and typing). It does not film your screen, and nothing from other tabs, your camera or microphone.</dd>
+ <dt>Who sees it</dt><dd>Only Amin, the designer running the study. He may use Claude, an AI assistant, to help count answers, and may quote you without your name. It is stored in his Google Drive.</dd>
+ <dt>How long</dt><dd>Deleted by 31 March 2027 at the latest.</dd>
+ <dt>Stopping</dt><dd>Press Stop at the top at any time. You can delete what you did. No reason needed.</dd>
+ </dl><p class="small mute">Please don't type anything that names you or your employer.</p></div>
  <label class="check"><input type="checkbox" id="agree"><span>I've read this and I agree to take part.</span></label>
- <label class="check"><input type="checkbox" id="recok"><span>I also agree to a recording of this study page, as described above. Optional, but it helps a lot.</span></label>
+ <label class="check"><input type="checkbox" id="recok"><span>I also agree to the page recording. Optional, but it helps a lot.</span></label>
  <button class="go" id="start" disabled>Start</button></div>`;
  const c=$('agree'),b=$('start');c.onchange=()=>b.disabled=!c.checked;
- b.onclick=()=>{S={pid:rid(),tok:tok(),v:3,consentAt:new Date().toISOString(),role:null,screens:{},answers:{},status:'started',recording:false,
+ b.onclick=()=>{S={pid:rid(),tok:tok(),v:3,consentAt:new Date().toISOString(),role:null,screens:{},answers:{},status:'started',recording:false,pilot:/[?&]pilot/.test(location.search)||undefined,
   device:(matchMedia('(pointer:coarse)').matches?'touch ':'')+innerWidth+'x'+innerHeight};
   if($('recok').checked)S.recording=recStart();go('role')}},
 role(){setStep('',true);let pick=null;
  main.innerHTML=`<div class="col"><h1>Which is closest to your work?</h1><p class="mute">This decides which tasks you get. Pick the closest; it doesn't need to fit exactly.</p>
  <div class="roles" role="group" aria-label="Your role">${Object.entries(ROLES).map(([k,r])=>`<button class="role" aria-pressed="false" data-r="${k}"><b>${r.label}</b><span>${r.desc}</span></button>`).join('')}</div>
- <p class="small mute">Next you'll see a work chat with your task beside it. Use the chat as you would at work. A few short questions appear beside the task as you go; answer them when it suits you.</p>
+ <div class="box"><h2>How it works</h2><ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px">
+ <li>On the right you will see a pretend work chat. Use it like you would at work.</li>
+ <li>On the left you will see who you are and what to do.</li>
+ <li>Sometimes a short question appears on the left. Answer it, or press Skip.</li>
+ <li>When you are done, press <b>I've finished this task</b> and answer 2 or 3 quick questions.</li></ol></div>
  <button class="go" id="next" disabled>Continue</button></div>`;
  main.querySelectorAll('.role').forEach(b=>b.onclick=()=>{pick=b.dataset.r;main.querySelectorAll('.role').forEach(x=>x.setAttribute('aria-pressed',x===b));$('next').disabled=false});
  $('next').onclick=()=>{S.role=pick;S.order=ROLES[pick].screens.slice();save();go('task',0)}},
@@ -383,7 +390,7 @@ task(i){const k=S.order[i];cur=k;curIdx=i;curStart=Date.now();popQ=[];popShown={
  if(k==='G')gShow(ps);
  setStep(`Task ${i+1} of ${S.order.length}`,true);
  main.innerHTML=`<div class="test"><aside class="brief" id="brief"><h1>${SCREENS[k].title}</h1><p class="mute small">${SCREENS[k].ctx}</p>
- <div class="task"><b>Your task</b><span>${SCREENS[k].task}</span></div><div id="live"></div>
+ <div class="task"><b>What to do</b><ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">${SCREENS[k].steps.map(t=>`<li>${esc(t)}</li>`).join('')}</ol></div><div id="live"></div>
  <div id="endq"><button class="ghost" id="done" style="align-self:flex-start">I've finished this task</button></div></aside>
  <section class="stage"><div class="app" id="shell">${shell(k)}</div></section></div>`;
  const sh=$('shell'),app=$('app');
@@ -468,11 +475,11 @@ const fmt=v=>v===true?'Yes':v===false?'No':v==null||v===''?'–':String(v);
 let rows=[],player=null,poll=0;
 const KEYNAME='orbit-results-key';
 const getKey=()=>localStorage.getItem(KEYNAME)||'';
-function flatten(list){return list.filter(s=>s&&s.pid).map(s=>({pid:s.pid,s,m:measures(s),role:s.role||'',date:(s.consentAt||'').slice(0,10),status:s.status||'',rec:s.recChunks?'Yes':'No',
+function flatten(list){return list.filter(s=>s&&s.pid).map(s=>({pid:s.pid,s,m:measures(s),role:s.role||'',date:(s.consentAt||'').slice(0,10),status:(s.status||'')+(s.pilot?' (pilot)':''),rec:s.recChunks?'Yes':'No',
   mins:(()=>{const t=Object.values(s.screens||{}).reduce((a,x)=>a+(x.ms||0),0);return t?Math.round(t/6000)/10:null})()}))
  .sort((a,b)=>String(b.s.consentAt).localeCompare(String(a.s.consentAt)))}
 COLS.splice(4,0,['mins','Minutes on tasks',1],['rec','Recording']);
-function rules(){const J=rows.filter(r=>r.role==='junior'&&r.s.screens&&r.s.screens.F),Sg=rows.filter(r=>r.role==='senior'&&r.s.screens&&r.s.screens.G),Sh=rows.filter(r=>r.role==='senior'&&r.s.screens&&r.s.screens.H),M=rows.filter(r=>r.role==='manager');
+function rules(){const R0=rows.filter(r=>!r.s.pilot),J=R0.filter(r=>r.role==='junior'&&r.s.screens&&r.s.screens.F),Sg=R0.filter(r=>r.role==='senior'&&r.s.screens&&r.s.screens.G),Sh=R0.filter(r=>r.role==='senior'&&r.s.screens&&r.s.screens.H),M=R0.filter(r=>r.role==='manager');
  const c=(a,p)=>a.filter(p).length;
  return [
   {t:'Juniors who decided without opening the tracking first',n:c(J,r=>!r.m.fTrackFirst),of:J.length,hit:J.length>=3&&c(J,r=>!r.m.fTrackFirst)>=2,act:'2 of 3 or more: put the evidence in front, not behind a link.'},
@@ -505,8 +512,8 @@ async function watch(r,host){
  }catch(e){host.innerHTML='<p class="small mute">Could not load the recording.</p>'}}
 function drawResults(){const box=$('res');if(!box)return;
  if(!rows.length){box.innerHTML='<p class="mute">No results yet. Rows appear here as soon as someone starts a task.</p>';return}
- const done=rows.filter(r=>r.status==='complete').length;
- box.innerHTML=`<p>${rows.length} ${rows.length===1?'session':'sessions'}, ${done} complete. Juniors ${rows.filter(r=>r.role==='junior').length}, seniors ${rows.filter(r=>r.role==='senior').length}, managers ${rows.filter(r=>r.role==='manager').length}.</p>
+ const real=rows.filter(r=>!r.s.pilot),done=real.filter(r=>r.s.status==='complete').length,pil=rows.length-real.length;
+ box.innerHTML=`<p>${real.length} ${real.length===1?'participant':'participants'}, ${done} complete. Juniors ${real.filter(r=>r.role==='junior').length}, seniors ${real.filter(r=>r.role==='senior').length}, managers ${real.filter(r=>r.role==='manager').length}.${pil?` Plus ${pil} pilot ${pil===1?'run':'runs'} by you, shown in the table but not counted.`:''}</p>
  <h2>Decision rules from the test plan</h2><div class="rules">${rules().map(r=>`<div class="rule ${r.hit?'hit':''}"><b>${r.n} of ${r.of}</b><span>${esc(r.t)}</span><span class="mute small">${esc(r.act)}</span></div>`).join('')}</div>
  <h2>One row per participant</h2><p class="small mute">Ease is the Single Ease Question (1–7). UMUX-Lite is a two-item usability score from 0 to 100.</p><div class="scroll"><table><thead><tr>${COLS.map(c=>`<th>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>
  ${rows.map(r=>`<tr>${COLS.map(c=>{const v=c[0] in r?r[c[0]]:r.m[c[0]];return `<td class="${c[2]?'n':''}">${esc(fmt(v))}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
