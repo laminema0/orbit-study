@@ -376,7 +376,7 @@ consent(){setStep('');
  <label class="check"><input type="checkbox" id="recok"><span>I also agree to the page recording. Optional, but it helps a lot.</span></label>
  <button class="go" id="start" disabled>Start</button></div>`;
  const c=$('agree'),b=$('start');c.onchange=()=>b.disabled=!c.checked;
- b.onclick=()=>{S={pid:rid(),tok:tok(),v:3,consentAt:new Date().toISOString(),role:null,screens:{},answers:{},status:'started',recording:false,pilot:/[?&]pilot/.test(location.search)||undefined,
+ b.onclick=()=>{S={pid:rid(),tok:tok(),v:3,consentAt:new Date().toISOString(),role:null,screens:{},answers:{},status:'started',recording:false,pilot:/[?&]pilot\b/.test(location.search)||undefined,
   device:(matchMedia('(pointer:coarse)').matches?'touch ':'')+innerWidth+'x'+innerHeight};
   if($('recok').checked)S.recording=recStart();save();go('role')}},
 role(){setStep('',true);let pick=null;
