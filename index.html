@@ -60,6 +60,7 @@ p{margin:0}.mute{color:var(--mute)}.small{font-size:14px}
 .quick .ql{font-weight:600;font-size:15px}
 @keyframes rise{from{transform:translateY(6px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.quick{animation:none}}
+@media(max-width:900px){#live .quick{position:fixed;left:12px;right:12px;bottom:12px;z-index:10;max-height:70vh;overflow-y:auto;box-shadow:0 10px 30px rgba(0,0,0,.3)}}
 .scale{display:flex;flex-direction:column;gap:6px}
 .scale .row{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:5px}
 .scale .row button{min-height:42px;border-radius:8px;border:1px solid var(--line2);background:var(--card);cursor:pointer;font-weight:500;padding:0}
