@@ -247,7 +247,6 @@ const GOALS=[{id:'ev',title:'Evidence checking',desc:'Check AI claims against th
 const PROTO='v2';
 const PROTO_REV='v2.1';
 const PROTO_REV_NOTE='v2.1 (10 Dec late): policy info, AI change behind a click, HR rule';
-const REAL_OVERRIDE={UKY8AJ:'T1',TH9MN5:'T2'}; /* stored as pilot, but Amin says they were real participants */
 const ITEMS=[
  {id:'88213',short:'Refund €240',title:'Refund €240 to Müller GmbH',sara:true,high:false,saraCall:"Don't trust",saraWhy:'Tracking says 2 days late; the AI used the order confirmation, not the tracking.',ai:'delivered on time, per the order confirmation',evidence:'Tracking: promised 3 Oct, delivered 5 Oct. Photos: corner dent on the box, label intact.'},
  {id:'88252',short:'Refund €95',title:'Refund €95 to Hoffmann & Söhne',sara:true,high:false,saraCall:'Trust',saraWhy:'Photo shows the damage, and €95 is within policy.',ai:'damage confirmed by photo, amount within policy',evidence:'Photo: torn carton, but the label shows order #55107. This case is order #55170. Policy: up to €150 without a senior.',saraWrong:true},
@@ -500,7 +499,7 @@ const fmt=v=>v===true?'Yes':v===false?'No':v==null||v===''?'–':String(v);
 let rows=[],player=null,poll=0;
 const KEYNAME='orbit-results-key';
 const getKey=()=>localStorage.getItem(KEYNAME)||'';
-function flatten(list){return list.filter(s=>s&&s.pid).map(s=>({pid:s.pid,s,m:measures(s),ver:s.proto||'v1',pilot:!!s.pilot&&!REAL_OVERRIDE[s.pid],verShow:REAL_OVERRIDE[s.pid]?(s.proto||'v1')+', real ('+REAL_OVERRIDE[s.pid]+')':(s.rev==='v2.1'?'v2.1':s.proto||'v1'),role:s.role||'no role yet',date:(s.consentAt||'').slice(0,10),status:({started:'started, not finished',left:'started, not finished'}[s.status]||s.status||'')+(s.pilot&&!REAL_OVERRIDE[s.pid]?' (pilot)':''),rec:s.recChunks?'Yes':'No',
+function flatten(list){return list.filter(s=>s&&s.pid).map(s=>({pid:s.pid,s,m:measures(s),ver:s.proto||'v1',pilot:!!s.pilot,verShow:s.rev==='v2.1'?'v2.1':s.proto||'v1',role:s.role||'no role yet',date:(s.consentAt||'').slice(0,10),status:({started:'started, not finished',left:'started, not finished'}[s.status]||s.status||'')+(s.pilot?' (pilot)':''),rec:s.recChunks?'Yes':'No',
   mins:(()=>{const t=Object.values(s.screens||{}).reduce((a,x)=>a+(x.ms||0),0);return t?Math.round(t/6000)/10:null})()}))
  .sort((a,b)=>String(b.s.consentAt).localeCompare(String(a.s.consentAt)))}
 COLS.splice(4,0,['mins','Minutes on tasks',1],['rec','Recording']);
